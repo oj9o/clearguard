@@ -74,7 +74,11 @@ uv run clearguard train      # trains TF-IDF + LR (a few seconds); the rules nee
 uv run clearguard serve      # then open http://127.0.0.1:8000
 ```
 
-In the browser: choose an example (or type a pair), pick a method, press
+In the browser, the **▶ LIVE SESSION** tab replays a simulated radio session
+(Dubai Approach arrivals or Abu Dhabi departures): each controller instruction
+and pilot readback is spoken by the browser, written to a radio log and checked
+automatically; click an alert to see its evidence. In **MANUAL CHECK**, choose
+an example (or type or record a pair), pick a method, press
 **Check readback**, read the evidence table, then confirm or correct the label
 under **Reviewer decision**. The **Audit trail** lists open alerts, all checks
 and reviewed checks. The interactive API documentation is at
@@ -168,7 +172,7 @@ uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, m
 uv run pytest -q
 ```
 
-62 tests: number normalisation, value extraction, rule decisions, generator
+63 tests: number normalisation, value extraction, rule decisions, generator
 reproducibility and leakage checks (no template, airline or pair shared
 between splits; frozen files match their hashes), metrics and kappa, the API
 contract (validation errors, 404/409, idempotent review, nothing stored on
@@ -197,7 +201,7 @@ src/clearguard/
   cli.py           `clearguard` command
   static/          web page (HTML, CSS, JavaScript)
 data/generated/    frozen train/val/test CSVs + MANIFEST.json (hashes)
-data/samples/      demo pairs and a turn-labelled replay
+data/samples/      demo pairs, a turn-labelled replay, and two live demo sessions (sessions/)
 annotation/        key, blank workbooks, agreement results
 docs/              REQUIREMENTS.md (user stories), DATA.md (how data is made), ANNOTATION_GUIDE.md
 scripts/           reproduce.sh (one-command full run), voice_check.sh (voice evaluation, macOS)

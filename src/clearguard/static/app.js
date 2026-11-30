@@ -27,21 +27,22 @@ function tickClock() {
 
 async function loadMethods() {
   const methods = await api("/api/methods");
-  const select = $("method");
-  select.innerHTML = "";
-  for (const [key, m] of Object.entries(methods)) {
-    $(`lamp-${key}`)?.classList.toggle("on", m.available);
-    if (key === "voice") continue;
-    const opt = document.createElement("option");
-    opt.value = key;
-    opt.textContent = m.available ? m.name : `${m.name} (not installed)`;
-    opt.disabled = !m.available;
-    select.appendChild(opt);
+  for (const select of [$("method"), $("live-method")]) {
+    select.innerHTML = "";
+    for (const [key, m] of Object.entries(methods)) {
+      if (key === "voice") continue;
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = m.available ? m.name : `${m.name} (not installed)`;
+      opt.disabled = !m.available;
+      select.appendChild(opt);
+    }
+    // Start with the strongest method that is installed.
+    for (const key of ["distilbert_rules", "rules"]) {
+      if (methods[key]?.available) { select.value = key; break; }
+    }
   }
-  // Start with the strongest method that is installed.
-  for (const key of ["distilbert_rules", "rules"]) {
-    if (methods[key]?.available) { select.value = key; break; }
-  }
+  for (const [key, m] of Object.entries(methods)) $(`lamp-${key}`)?.classList.toggle("on", m.available);
   voiceAvailable = Boolean(methods.voice?.available);
 }
 
@@ -275,8 +276,142 @@ document.querySelectorAll(".tab").forEach((tab) =>
   })
 );
 
+// ---------------------------------------------------------------- live session
+document.querySelectorAll(".mode").forEach((tab) =>
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".mode").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    const live = tab.dataset.mode === "live";
+    $("live-mode").hidden = !live;
+    $("check-form").hidden = live;
+  })
+);
+
+let sessions = [];
+async function loadSessions() {
+  sessions = await api("/api/sessions");
+  const select = $("session");
+  select.innerHTML = "";
+  for (const s of sessions) {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = s.title;
+    select.appendChild(opt);
+  }
+  const describe = () => text($("session-desc"), sessions.find((s) => s.id === select.value)?.description);
+  select.addEventListener("change", describe);
+  describe();
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let playing = false;
+
+function pickVoices() {
+  const english = (window.speechSynthesis?.getVoices() || []).filter((v) => v.lang.startsWith("en"));
+  return { controller: english[0], pilot: english.find((v) => v !== english[0]) || english[0] };
+}
+
+function speak(sentence, role) {
+  const fast = $("fast").checked;
+  const estimate = Math.min(6000, Math.max(1200, sentence.length * 55)) / (fast ? 1.6 : 1);
+  if (!$("speak").checked || !window.speechSynthesis) return sleep(estimate);
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(sentence);
+    const voices = pickVoices();
+    u.voice = role === "controller" ? voices.controller : voices.pilot;
+    u.pitch = role === "controller" ? 0.85 : 1.15;
+    u.rate = fast ? 1.35 : 1.05;
+    const done = () => { clearTimeout(guard); resolve(); };
+    const guard = setTimeout(resolve, estimate * 3 + 2000); // never hang if the browser drops the event
+    u.onend = done;
+    u.onerror = done;
+    window.speechSynthesis.speak(u);
+  });
+}
+
+function logLine(cls, who, sentence) {
+  const li = document.createElement("li");
+  li.className = cls;
+  li.innerHTML = '<span class="who"></span><span class="msg"></span>';
+  text(li.children[0], who);
+  text(li.children[1], sentence);
+  $("radio-log").appendChild(li);
+  li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  return li;
+}
+
+function verdictText(check) {
+  if (check.label === "correct") return "✓ CORRECT READBACK";
+  const wrong = check.evidence.filter((e) => e.status === "mismatch");
+  const missing = check.evidence.filter((e) => e.status === "missing");
+  if (check.label === "incorrect_value") {
+    const detail = wrong.map((e) => `${e.label.toLowerCase()} ${e.instruction} → ${e.readback}`).join(", ");
+    return `⚠ INCORRECT VALUE${detail ? " · " + detail : ""}`;
+  }
+  const detail = missing.map((e) => `${e.label.toLowerCase()} ${e.instruction}`).join(", ");
+  return `△ INCOMPLETE${detail ? " · not read back: " + detail : ""}`;
+}
+
+async function playSession() {
+  if (playing) { // stop
+    playing = false;
+    window.speechSynthesis?.cancel();
+    return;
+  }
+  playing = true;
+  const btn = $("play-btn");
+  btn.classList.add("stop");
+  text(btn, "■ STOP");
+  text($("session-summary"), "");
+  $("radio-log").innerHTML = "";
+  const counts = { checked: 0, alerts: 0 };
+  try {
+    const session = await api(`/api/sessions/${$("session").value}`);
+    logLine("hint", "", `${session.title} · ${session.pairs.length} exchanges`);
+    for (const pair of session.pairs) {
+      if (!playing) break;
+      const c = logLine("ctrl speaking", "CTRL", pair.instruction);
+      await speak(pair.instruction, "controller");
+      c.classList.remove("speaking");
+      if (!playing) break;
+      await sleep($("fast").checked ? 150 : 400);
+      const p = logLine("pilot speaking", "PILOT", pair.readback);
+      await speak(pair.readback, "pilot");
+      p.classList.remove("speaking");
+      const verdict = logLine("verdict checking", "", "checking…");
+      const check = await api("/api/checks", {
+        method: "POST",
+        body: JSON.stringify({ instruction: pair.instruction, readback: pair.readback, method: $("live-method").value }),
+      });
+      verdict.className = `verdict ${check.label}`;
+      verdict.innerHTML = "";
+      text(verdict, verdictText(check));
+      verdict.title = "Click to see the evidence and review";
+      verdict.addEventListener("click", async () => showResult({ ...(await api(`/api/checks/${check.id}`)),
+        instruction_normalized: check.instruction_normalized, readback_normalized: check.readback_normalized }));
+      counts.checked += 1;
+      if (check.alert) counts.alerts += 1;
+      showResult(check);
+      loadStats();
+      loadHistory();
+      await sleep($("fast").checked ? 300 : 900);
+    }
+    text($("session-summary"),
+      `${playing ? "Session complete" : "Stopped"}: ${counts.checked} readbacks checked, ${counts.alerts} alerts raised. ` +
+      "Open alerts wait in the audit log for a reviewer.");
+  } catch (err) {
+    text($("session-summary"), `Session error: ${err.message}`);
+  } finally {
+    playing = false;
+    btn.classList.remove("stop");
+    text(btn, "▶ PLAY SESSION");
+  }
+}
+$("play-btn").addEventListener("click", playSession);
+window.speechSynthesis?.getVoices(); // starts loading the voice list early
+
 tickClock();
 setInterval(tickClock, 1000);
-Promise.all([loadMethods(), loadExamples(), loadStats(), loadHistory()]).catch((err) =>
+Promise.all([loadMethods(), loadExamples(), loadSessions(), loadStats(), loadHistory()]).catch((err) =>
   text($("check-error"), `Could not reach the ClearGuard service: ${err.message}`)
 );

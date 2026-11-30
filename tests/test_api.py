@@ -70,3 +70,11 @@ def test_methods_report_what_is_installed(client):
     m = client.get("/api/methods").json()
     assert m["rules"]["available"] is True
     assert m["tfidf_lr"]["available"] is False
+
+
+def test_demo_sessions_are_listed_and_paired(client):
+    sessions = client.get("/api/sessions").json()
+    assert {s["id"] for s in sessions} >= {"dubai_approach", "abu_dhabi_departures"}
+    detail = client.get("/api/sessions/dubai_approach").json()
+    assert len(detail["pairs"]) == 8 and all(p["readback_turn"] for p in detail["pairs"])
+    assert client.get("/api/sessions/nope").status_code == 404

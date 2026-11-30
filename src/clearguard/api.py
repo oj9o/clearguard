@@ -9,6 +9,8 @@ API contract
   GET  /api/examples               sample pairs for the demo
   GET  /api/health                 versions and counts
   POST /api/transcribe             WAV audio (request body) -> transcript (optional voice input)
+  GET  /api/sessions               demo radio sessions for the live replay
+  GET  /api/sessions/{id}          one session, paired into instruction/readback exchanges
 
 Failure behaviour: invalid input -> 422, unknown check -> 404, method not
 installed/trained -> 409. A failed request writes nothing to the database.
@@ -17,6 +19,7 @@ installed/trained -> 409. A failed request writes nothing to the database.
 from __future__ import annotations
 
 import csv
+import json
 import os
 from pathlib import Path
 from typing import Literal
@@ -29,6 +32,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from . import __version__
 from .db import AuditStore
+from .pairing import pair_turns, read_replay
 from .phraseology import LABELS
 from . import voice
 from .service import Checker
@@ -61,6 +65,7 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
     db_path = db_path or os.environ.get("CLEARGUARD_DB", str(ROOT / "var" / "clearguard.sqlite"))
     model_dir = model_dir or os.environ.get("CLEARGUARD_MODEL_DIR", str(ROOT / "models"))
     examples_path = examples_path or str(ROOT / "data" / "samples" / "demo_pairs.csv")
+    sessions_dir = ROOT / "data" / "samples" / "sessions"
 
     app = FastAPI(title="ClearGuard", version=__version__,
                   description="Readback verification for simulated ATC scenarios (research demonstrator).")
@@ -98,6 +103,23 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
             return []
         with path.open(newline="", encoding="utf-8") as f:
             return list(csv.DictReader(f))
+
+    def session_index() -> list[dict]:
+        path = sessions_dir / "index.json"
+        return json.loads(path.read_text()) if path.exists() else []
+
+    @app.get("/api/sessions")
+    def sessions():
+        return session_index()
+
+    @app.get("/api/sessions/{session_id}")
+    def session(session_id: str):
+        meta = next((s for s in session_index() if s["id"] == session_id), None)
+        if meta is None:
+            raise HTTPException(status_code=404, detail="Session not found")
+        turns = read_replay(sessions_dir / f"{session_id}.csv")
+        pairs = [p.__dict__ for p in pair_turns(turns)]
+        return {**meta, "turns": [t.__dict__ for t in turns], "pairs": pairs}
 
     @app.post("/api/checks", status_code=201)
     def create_check(req: CheckRequest):

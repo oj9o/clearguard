@@ -1,0 +1,6 @@
+[
+  {"id": "dubai_approach", "title": "Dubai Approach - evening arrivals",
+   "description": "Eight arrivals. Includes a wrong flight level, a misheard frequency, a similar call sign, a missing turn direction, a bare 'roger' and a runway side swap."},
+  {"id": "abu_dhabi_departures", "title": "Abu Dhabi Tower - departures",
+   "description": "Six departures with grouped numbers ('three forty'). Includes a missing frequency, a swapped squawk code and a wrong turn direction."}
+]
