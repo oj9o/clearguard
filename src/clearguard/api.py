@@ -8,6 +8,7 @@ API contract
   GET  /api/methods                which methods are available on this machine
   GET  /api/examples               sample pairs for the demo
   GET  /api/health                 versions and counts
+  POST /api/transcribe             WAV audio (request body) -> transcript (optional voice input)
 
 Failure behaviour: invalid input -> 422, unknown check -> 404, method not
 installed/trained -> 409. A failed request writes nothing to the database.
@@ -20,14 +21,16 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, model_validator
 
 from . import __version__
 from .db import AuditStore
 from .phraseology import LABELS
+from . import voice
 from .service import Checker
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,7 +57,7 @@ class ReviewRequest(BaseModel):
 
 
 def create_app(db_path: str | None = None, model_dir: str | None = None,
-               examples_path: str | None = None) -> FastAPI:
+               examples_path: str | None = None, transcriber=None) -> FastAPI:
     db_path = db_path or os.environ.get("CLEARGUARD_DB", str(ROOT / "var" / "clearguard.sqlite"))
     model_dir = model_dir or os.environ.get("CLEARGUARD_MODEL_DIR", str(ROOT / "models"))
     examples_path = examples_path or str(ROOT / "data" / "samples" / "demo_pairs.csv")
@@ -64,6 +67,8 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
     store = AuditStore(db_path)
     checker = Checker(Path(model_dir))
     app.state.store, app.state.checker = store, checker
+    transcriber = transcriber or voice.Transcriber()
+    voice_ready = (lambda: True) if hasattr(transcriber, "fake") else voice.available
 
     @app.get("/api/health")
     def health():
@@ -71,7 +76,20 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
 
     @app.get("/api/methods")
     def methods():
-        return checker.methods()
+        return {**checker.methods(),
+                "voice": {"name": "Voice input (Whisper)", "available": voice_ready(), "version": transcriber.model}}
+
+    @app.post("/api/transcribe")
+    async def transcribe(request: Request):
+        body = await request.body()
+        if not body or len(body) > 10_000_000:
+            raise HTTPException(status_code=422, detail="Send one WAV recording (up to 10 MB) as the request body.")
+        if not voice_ready():
+            raise HTTPException(status_code=409, detail="Voice input is not installed. Run: uv sync --extra bert")
+        try:
+            return await run_in_threadpool(transcriber.transcribe, body)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/api/examples")
     def examples():

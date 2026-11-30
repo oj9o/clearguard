@@ -92,6 +92,27 @@ def cmd_replay(args):
         print(f"turns {p.instruction_turn}->{p.readback_turn}: {data['label']:<15} #{check_id}  {data['reason']}")
 
 
+def cmd_transcribe(args):
+    from .service import Checker
+    from .voice import Transcriber
+
+    t = Transcriber()
+    out = {"instruction": t.transcribe(Path(args.instruction_wav).read_bytes())}
+    if args.readback_wav:
+        out["readback"] = t.transcribe(Path(args.readback_wav).read_bytes())
+        result, version = Checker(Path(args.models)).check(out["instruction"]["text"], out["readback"]["text"],
+                                                           args.method)
+        out["check"] = {"model_version": version, **result.to_dict()}
+    print(json.dumps(out, indent=2))
+
+
+def cmd_voice_eval(args):
+    from .voice_eval import run
+
+    run(Path(args.data), Path(args.models), Path(args.results), n=args.n,
+        controller_voice=args.controller_voice, pilot_voice=args.pilot_voice)
+
+
 def cmd_serve(args):
     import uvicorn
 
@@ -146,6 +167,22 @@ def main(argv=None):
     r.add_argument("--models", default=str(MODELS))
     r.add_argument("--db", default=None)
     r.set_defaults(func=cmd_replay)
+
+    tr = sub.add_parser("transcribe", help="transcribe WAV files with Whisper (and check them if two are given)")
+    tr.add_argument("instruction_wav")
+    tr.add_argument("readback_wav", nargs="?")
+    tr.add_argument("--method", default="rules", choices=["rules", "tfidf_lr", "distilbert_rules"])
+    tr.add_argument("--models", default=str(MODELS))
+    tr.set_defaults(func=cmd_transcribe)
+
+    ve = sub.add_parser("voice-eval", help="speak test pairs with macOS 'say', transcribe, and score them")
+    ve.add_argument("--n", type=int, default=40)
+    ve.add_argument("--data", default=str(DATA))
+    ve.add_argument("--models", default=str(MODELS))
+    ve.add_argument("--results", default=str(RESULTS))
+    ve.add_argument("--controller-voice", default=None)
+    ve.add_argument("--pilot-voice", default=None)
+    ve.set_defaults(func=cmd_voice_eval)
 
     v = sub.add_parser("serve", help="start the web app")
     v.add_argument("--host", default="127.0.0.1")
