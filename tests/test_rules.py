@@ -1,0 +1,41 @@
+import pytest
+
+from clearguard.rules import check_rules
+
+CASES = [
+    ("Emirates four one two, climb flight level two seven zero",
+     "Climb flight level two seven zero, Emirates four one two", "correct"),
+    ("Emirates four one two, climb flight level two seven zero",
+     "Climb flight level three seven zero, Emirates four one two", "incorrect_value"),
+    ("Emirates four one two, climb flight level two seven zero",
+     "Climb flight level two seven zero, Emirates four two one", "incorrect_value"),
+    ("Etihad six, turn left heading zero four five", "Right heading zero four five, Etihad six", "incorrect_value"),
+    ("Etihad six, turn left heading zero four five", "Heading zero four five, Etihad six", "incomplete"),
+    ("Gulf Air five, runway two seven left, cleared to land", "Roger, Gulf Air five", "incomplete"),
+    ("Delta four, squawk four five two one", "Squawk four five two one", "incomplete"),
+    ("Speedbird two seven, contact approach one two four decimal three five",
+     "One twenty four point three five, Speedbird twenty seven", "correct"),
+    ("Lufthansa niner, climb flight level one eight zero, squawk four five two one",
+     "Squawk four five two one, Lufthansa niner", "incomplete"),
+]
+
+
+@pytest.mark.parametrize("instruction, readback, expected", CASES)
+def test_rule_labels(instruction, readback, expected):
+    result = check_rules(instruction, readback)
+    assert result.label == expected
+    assert result.alert == (expected != "correct")
+
+
+def test_evidence_names_the_wrong_value():
+    result = check_rules("Emirates four one two, climb flight level two seven zero",
+                         "Climb flight level three seven zero, Emirates four one two")
+    wrong = [e for e in result.evidence if e.status == "mismatch"]
+    assert [(e.slot, e.instruction, e.readback) for e in wrong] == [("altitude", "FL270", "FL370")]
+    assert "FL270" in result.reason and "FL370" in result.reason
+
+
+def test_wrong_value_wins_over_missing_value():
+    r = check_rules("Emirates one, climb flight level two seven zero, speed two five zero knots",
+                    "Flight level three seven zero, Emirates one")
+    assert r.label == "incorrect_value"
