@@ -45,7 +45,7 @@ GUIDE = [
 ANNOTATORS = ("annotator_1", "annotator_2", "annotator_3")
 
 
-def sample_items(test_rows: list[dict], n: int, seed: int) -> list[dict]:
+def sample_items(test_rows: list[dict], n: int, seed: int, prefix: str = "A") -> list[dict]:
     rng = random.Random(seed)
     per_label = n // len(LABELS)
     items = []
@@ -53,13 +53,13 @@ def sample_items(test_rows: list[dict], n: int, seed: int) -> list[dict]:
         pool = [r for r in test_rows if r["label"] == label]
         items += rng.sample(pool, per_label)
     rng.shuffle(items)
-    return [{"item_id": f"A{i + 1:03d}", **r} for i, r in enumerate(items)]
+    return [{"item_id": f"{prefix}{i + 1:03d}", **r} for i, r in enumerate(items)]
 
 
-def make_sheets(test_rows: list[dict], out_dir: Path, n: int = 150, seed: int = 2026) -> list[Path]:
+def make_sheets(test_rows: list[dict], out_dir: Path, n: int = 60, seed: int = 2027, prefix: str = "B") -> list[Path]:
     out_dir = Path(out_dir)
     (out_dir / "sheets").mkdir(parents=True, exist_ok=True)
-    items = sample_items(test_rows, n, seed)
+    items = sample_items(test_rows, n, seed, prefix)
 
     with (out_dir / "key.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["item_id", "pair_id", "generated_label", "error_type"])

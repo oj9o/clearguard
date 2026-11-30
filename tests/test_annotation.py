@@ -4,7 +4,7 @@ from clearguard.annotation import ANNOTATORS, agreement, make_sheets
 
 
 def test_sheets_are_blind_and_agreement_is_computed(small_data, tmp_path):
-    paths = make_sheets(small_data["test"], tmp_path, n=30, seed=5)
+    paths = make_sheets(small_data["test"], tmp_path, n=30, seed=5, prefix="A")
     assert len(paths) == 3
     header = [c.value for c in load_workbook(paths[0])["Label"][1]]
     assert "generated_label" not in header and header[:4] == ["item_id", "controller_instruction", "pilot_readback", "label"]

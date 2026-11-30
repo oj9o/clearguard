@@ -121,7 +121,7 @@ def main(argv=None):
     s = sub.add_parser("annotation-sheets", help="write the three blind labelling workbooks")
     s.add_argument("--data", default=str(DATA))
     s.add_argument("--annotation", default=str(ANNOTATION))
-    s.add_argument("--n", type=int, default=150)
+    s.add_argument("--n", type=int, default=60)
     s.set_defaults(func=cmd_sheets)
 
     a = sub.add_parser("agreement", help="Fleiss/Cohen kappa from the completed workbooks")
