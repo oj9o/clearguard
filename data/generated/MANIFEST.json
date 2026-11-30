@@ -1,0 +1,33 @@
+{
+  "generator_version": "1.0",
+  "seed": 7102,
+  "files": {
+    "train.csv": {
+      "rows": 3000,
+      "labels": {
+        "incomplete": 750,
+        "correct": 1500,
+        "incorrect_value": 750
+      },
+      "sha256": "16f2305111dd671b5b362a0ffb5cbd97688cb722f44884bacb8e5f301e737480"
+    },
+    "val.csv": {
+      "rows": 600,
+      "labels": {
+        "correct": 300,
+        "incomplete": 150,
+        "incorrect_value": 150
+      },
+      "sha256": "9dd22a5b5218fcde644a345d0fafc110876f28cf9d9e8cedce536ebfa045cd7b"
+    },
+    "test.csv": {
+      "rows": 400,
+      "labels": {
+        "correct": 200,
+        "incomplete": 100,
+        "incorrect_value": 100
+      },
+      "sha256": "eaf758c42eb1cdcda29f3d1fe31e9eb766e36059dbb9f87388fc8d293569532d"
+    }
+  }
+}
