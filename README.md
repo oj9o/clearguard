@@ -80,6 +80,25 @@ under **Reviewer decision**. The **Audit trail** lists open alerts, all checks
 and reviewed checks. The interactive API documentation is at
 http://127.0.0.1:8000/docs.
 
+### Voice input (optional, experimental)
+
+Press **● REC** next to a transmission to record from the microphone, or
+**UPLOAD** an audio file. The browser converts it to 16 kHz WAV, Whisper
+(`openai/whisper-small.en`, downloaded on first use, about 1 GB) transcribes it,
+and the text goes into the box so you can check it before pressing **Check
+readback**. Voice uses the same optional packages as DistilBERT
+(`uv sync --extra bert`); no ffmpeg or other tools are needed.
+
+```bash
+uv run clearguard transcribe controller.wav pilot.wav --method distilbert_rules
+bash scripts/voice_check.sh     # macOS: speaks 40 test pairs with `say`, transcribes, scores them
+```
+
+Result on 40 spoken test pairs (`results/VOICE.md`): Whisper kept every value
+in 67.5% of pairs; DistilBERT + rules reached 100% mismatch recall and 69.0%
+alert precision. Misheard ICAO words ("tree", "fife", "niner") cause most
+false alerts, so speech recognition, not comparison, is the weak link.
+
 Replay a turn-labelled session (pairs controller and pilot turns by call sign,
 then stores the checks in the audit trail):
 
@@ -149,11 +168,11 @@ uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, m
 uv run pytest -q
 ```
 
-59 tests: number normalisation, value extraction, rule decisions, generator
+62 tests: number normalisation, value extraction, rule decisions, generator
 reproducibility and leakage checks (no template, airline or pair shared
 between splits; frozen files match their hashes), metrics and kappa, the API
 contract (validation errors, 404/409, idempotent review, nothing stored on
-failure), annotation workbooks, and an end-to-end replay (pair → alert →
+failure), annotation workbooks, voice input (WAV decoding and the transcription endpoint with a stand-in model), and an end-to-end replay (pair → alert →
 correction → audit trail survives a restart). GitHub Actions runs the tests on
 every push (`.github/workflows/tests.yml`).
 
@@ -171,6 +190,8 @@ src/clearguard/
   db.py            SQLite audit trail (checks, reviews)
   api.py           FastAPI service and browser page
   pairing.py       controller/pilot turn pairing for replays
+  voice.py         optional Whisper transcription (WAV in, text out)
+  voice_eval.py    spoken test pairs via macOS text-to-speech
   annotation.py    blind labelling workbooks, Fleiss/Cohen kappa
   evaluate.py      final comparison, results files
   cli.py           `clearguard` command
@@ -179,7 +200,7 @@ data/generated/    frozen train/val/test CSVs + MANIFEST.json (hashes)
 data/samples/      demo pairs and a turn-labelled replay
 annotation/        key, blank workbooks, agreement results
 docs/              REQUIREMENTS.md (user stories), DATA.md (how data is made), ANNOTATION_GUIDE.md
-scripts/           reproduce.sh (one-command full run)
+scripts/           reproduce.sh (one-command full run), voice_check.sh (voice evaluation, macOS)
 results/           RESULTS.md, metrics.json, test_predictions.csv
 tests/             pytest suite
 ```
@@ -190,6 +211,7 @@ tests/             pytest suite
 |---|---|---|---|
 | 29 Nov 2026 | Ubuntu 22.04 (x86-64) | 3.13 | full test suite, generate, train, evaluate, serve |
 | 30 Nov 2026 | macOS 27.2.1, Apple M5 (MPS GPU) | 3.14.7 (uv 0.12.10) | `scripts/reproduce.sh`: 59 tests passed, TF-IDF and DistilBERT trained (DistilBERT 2 epochs in 34 s), evaluation; log in `results/run_log.txt` |
+| 30 Nov 2026 | macOS 27.2.1, Apple M5 | 3.14.7 | `scripts/voice_check.sh`: 62 tests passed, spoken pair and 40-pair voice evaluation; log in `results/voice_run_log.txt` |
 
 ## References
 

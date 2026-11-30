@@ -1,0 +1,38 @@
+{
+  "pairs": 40,
+  "whisper_model": "openai/whisper-small.en",
+  "speech": "macOS text-to-speech (say), 16 kHz",
+  "values_kept_share": 0.675,
+  "methods": {
+    "rules": {
+      "name": "Deterministic rules",
+      "recall": 0.75,
+      "precision": 0.625,
+      "tp": 15,
+      "fn": 5,
+      "fp": 9,
+      "tn": 11,
+      "n": 40
+    },
+    "tfidf_lr": {
+      "name": "TF-IDF + Logistic Regression",
+      "recall": 0.8,
+      "precision": 0.5161290322580645,
+      "tp": 16,
+      "fn": 4,
+      "fp": 15,
+      "tn": 5,
+      "n": 40
+    },
+    "distilbert_rules": {
+      "name": "DistilBERT + rule verification",
+      "recall": 1.0,
+      "precision": 0.6896551724137931,
+      "tp": 20,
+      "fn": 0,
+      "fp": 9,
+      "tn": 11,
+      "n": 40
+    }
+  }
+}

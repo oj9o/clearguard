@@ -1,0 +1,115 @@
+== ClearGuard voice check: Mon 30 Nov 2026 21:46:41 +04
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+== 1/4 install
+Resolved 114 packages in 8ms
+Checked 57 packages in 6ms
+== 2/4 tests
+..............................................................           [100%]
+62 passed in 2.10s
+== 3/4 one spoken pair
+W1130 21:46:47.087000 2498 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 22584.50it/s]
+[transformers] Using custom `forced_decoder_ids` from the (generation) config. This is deprecated in favor of the `task` and `language` flags/config options.
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer WhisperTokenizer. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 11496.70it/s]
+{
+  "instruction": {
+    "text": "Emirates 412, climb flight level 270.",
+    "seconds": 25.87,
+    "model": "openai/whisper-small.en",
+    "audio_seconds": 3.84
+  },
+  "readback": {
+    "text": "Climb flight level 370, Emirates 412.",
+    "seconds": 0.85,
+    "model": "openai/whisper-small.en",
+    "audio_seconds": 3.79
+  },
+  "check": {
+    "model_version": "distilbert-e2-lr5e-05-seed7102",
+    "label": "incorrect_value",
+    "alert": true,
+    "method": "distilbert_rules",
+    "evidence": [
+      {
+        "slot": "callsign",
+        "label": "Call sign",
+        "instruction": "UAE412",
+        "readback": "UAE412",
+        "status": "match"
+      },
+      {
+        "slot": "altitude",
+        "label": "Altitude / flight level",
+        "instruction": "FL270",
+        "readback": "FL370",
+        "status": "mismatch"
+      }
+    ],
+    "reason": "Wrong value: altitude / flight level FL270 read back as FL370.",
+    "confidence": 0.431,
+    "instruction_normalized": "emirates 412 climb flight level 270",
+    "readback_normalized": "climb flight level 370 emirates 412"
+  }
+}
+== 4/4 spoken test pairs
+W1130 21:47:16.723000 2502 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 17286.80it/s]
+[transformers] Using custom `forced_decoder_ids` from the (generation) config. This is deprecated in favor of the `task` and `language` flags/config options.
+[transformers] Passing `generation_config` together with generation-related arguments=({'suppress_tokens', 'begin_suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer WhisperTokenizer. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 29214.90it/s]
+1/40 test-00233: heard 'Reitree 00 heading, 180 on the speed, Turkish 6.'
+2/40 test-00070: heard 'Leaving now for flight level 240, 127.55 for ground, Gulf Air 920.'
+3/40 test-00399: heard 'will do Turkish nine or six tree.'
+4/40 test-00330: heard 'descending descending to reach flight level 1 0 0 1 2 3 decimal 7 5 for approach Oman air 2 4 4'
+5/40 test-00264: heard 'Leaving now for flight level 160.'
+6/40 test-00302: heard 'Gulf Air 28, descending to reach flight level 280, 310 on the speed.'
+7/40 test-00136: heard 'Runway 35L, cleared for takeoff.'
+8/40 test-00083: heard '206 on the speed, left left 145 heading, Gulf Air 806.'
+9/40 test-00316: heard '250 on the speed, Shamrock 9.'
+10/40 test-00257: heard 'Runway 26 left, line up and wait, Oman Air 7.'
+11/40 test-00378: heard 'climbing to reach flight level 250, Turkish III.'
+12/40 test-00092: heard 'Heading heading 095 right. Speed 270 knots or greater. Oman Air 36.'
+13/40 test-00277: heard '1 2 7 decimal 6 5 for approach, Oman Air 4 6 6'
+14/40 test-00298: heard '240 on the speed.'
+15/40 test-00333: heard 'heading 200 right, leaving now for flight level 250, Sky Dubai 54.'
+16/40 test-00242: heard 'Speed 320 knots or greater, leaving now for flight level 310, Gulf Air 865.'
+17/40 test-00026: heard 'Gulf Air 6, heading heading 155.'
+18/40 test-00239: heard '280 on the speed, sky 2 by 5.'
+19/40 test-00051: heard 'Heading 085R, leaving now for flight level 2 3 0, Oman Air 9R16.'
+20/40 test-00091: heard '1 1 9 decimal 2 5 for tower Turkish 2'
+21/40 test-00326: heard 'Gulf Air 228, leaving now for Flight Level 360, heading 280 left.'
+22/40 test-00321: heard 'Sky Dubai Niner Zero Niner, descending to reach 2,000 feet.'
+23/40 test-00207: heard 'Oman Air 6, climbing to reach flight level 360.'
+24/40 test-00009: heard 'Climbing to reach flight level 201, Oman Air 203.'
+25/40 test-00266: heard 'Gulf Air 66, heading 175 right, climbing to reach Flight Level 170.'
+26/40 test-00225: heard 'Runway Tree 1, cleared for takeoff, Shamrock 8-0.'
+27/40 test-00258: heard 'Runway Tree 1, cleared for takeoff, Gulf Air 8.'
+28/40 test-00234: heard 'speed speed to 110 knots or greater.'
+29/40 test-00111: heard 'Oman Air 701, heading 305.'
+30/40 test-00397: heard 'Sky Dubai 3, heading 245 right, descending to reach 12000 feet, 240 on the speed speed.'
+31/40 test-00318: heard 'Leaving now for 2,500 feet, Gulf Air 24.'
+32/40 test-00226: heard '2-0-0 on the speed, heading 1-3-5 right, Turkish 6-0-9.'
+33/40 test-00031: heard 'Gulf Air 755, heading 330 right, 180 on the speed.'
+34/40 test-00355: heard 'climbing to reach flight level 190, Shamrock 866.'
+35/40 test-00147: heard 'Heading 3-4-5 left, climbing to reach 9,500 feet, Gulf Air 4-4.'
+36/40 test-00012: heard "We'll do, Oman Air Tree 8."
+37/40 test-00052: heard 'Turkish 5-6, descending descending to reach flight level 3-1-0.'
+38/40 test-00010: heard "We'll do, Gulf Air 5-5."
+39/40 test-00323: heard 'Runway 08R, cleared for takeoff, Shamrock 3.'
+40/40 test-00020: heard 'Heading 010 left, Gulf Air 726.'
+# Voice evaluation (spoken test pairs)
+
+40 test pairs spoken with macOS text-to-speech (say), 16 kHz and transcribed with `openai/whisper-small.en`. All values survived transcription in 67.5% of pairs.
+
+| Method | Mismatch recall | Alert precision |
+|---|---|---|
+| Deterministic rules | 75.0% | 62.5% |
+| TF-IDF + Logistic Regression | 80.0% | 51.6% |
+| DistilBERT + rule verification | 100.0% | 69.0% |
+== done: Mon 30 Nov 2026 21:49:45 +04
