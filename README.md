@@ -10,10 +10,10 @@ reviewer decision in an audit trail.
 > generated data only and is **not** for live operations, controller assessment
 > or approved training.
 
-**Team:** Mouza Aldarmaki (individual project). Design, implementation, data
-generator, evaluation, report and demo by Mouza Aldarmaki. The three-annotator
-label check was done by Mouza Aldarmaki and two volunteer annotators (named in
-the report).
+**Team:** Mouza Aldarmaki (individual project): design, implementation, data
+generator, evaluation, report and demo. The three-annotator label check is
+prepared (`annotation/`) but the independent annotations were not collected
+before submission; see the report's limitations.
 
 ## What it does
 
@@ -136,7 +136,7 @@ alerts that were real mismatches; target ≥ 85%).
 ### Human label check (three annotators)
 
 ```bash
-uv run clearguard annotation-sheets   # writes annotation/sheets/*.xlsx (150 blind test pairs)
+uv run clearguard annotation-sheets   # writes annotation/sheets/*.xlsx (60 blind test pairs, 20 per label)
 # each annotator fills the "label" column of their own workbook, following docs/ANNOTATION_GUIDE.md
 # save the three completed workbooks in annotation/completed/ with the same file names
 uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, majority labels

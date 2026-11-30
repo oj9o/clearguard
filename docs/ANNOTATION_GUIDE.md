@@ -1,6 +1,6 @@
 # ClearGuard annotation guide (v1.0)
 
-Used by the three annotators who label the 150-pair test subset, and by the
+Used by the three annotators who label the 60-pair test subset, and by the
 rules in `src/clearguard/rules.py`. Labels are based on FAA Order JO 7110.65
 readback practice and the FAA Pilot/Controller Glossary, with ICAO Doc 9432
 as a supporting reference.
