@@ -78,3 +78,9 @@ def test_demo_sessions_are_listed_and_paired(client):
     detail = client.get("/api/sessions/dubai_approach").json()
     assert len(detail["pairs"]) == 8 and all(p["readback_turn"] for p in detail["pairs"])
     assert client.get("/api/sessions/nope").status_code == 404
+
+
+def test_page_links_versioned_assets_and_is_not_cached(client):
+    page = client.get("/")
+    assert "/static/app.js?v=" in page.text and page.headers["cache-control"] == "no-store"
+    assert client.get("/static/app.js").headers["cache-control"] == "no-cache"

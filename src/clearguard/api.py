@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, model_validator
@@ -157,7 +157,19 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
 
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(STATIC / "index.html")
+        # Version the asset URLs so browsers never mix a new page with an old cached script.
+        stamp = str(int(max((STATIC / f).stat().st_mtime for f in ("app.js", "style.css"))))
+        html = (STATIC / "index.html").read_text(encoding="utf-8")
+        html = html.replace("/static/app.js", f"/static/app.js?v={stamp}").replace(
+            "/static/style.css", f"/static/style.css?v={stamp}")
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+    @app.middleware("http")
+    async def no_stale_assets(request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
