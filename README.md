@@ -11,9 +11,9 @@ reviewer decision in an audit trail.
 > or approved training.
 
 **Team:** Mouza Aldarmaki (individual project): design, implementation, data
-generator, evaluation, report and demo. The three-annotator label check is
-prepared (`annotation/`) but the independent annotations were not collected
-before submission; see the report's limitations.
+generator, evaluation, report and demo. Test-label check (30 pairs, labelled
+independently): Mouza Aldarmaki (annotator 1), Rashed Almheiri (annotator 2),
+Abdullah Aldarmaki (annotator 3); Fleiss' kappa 0.57, see `annotation/agreement.json`.
 
 ## What it does
 
@@ -136,11 +136,11 @@ alerts that were real mismatches; target ≥ 85%).
 ### Human label check (three annotators)
 
 ```bash
-uv run clearguard annotation-sheets   # writes annotation/sheets/*.xlsx (60 blind test pairs, 20 per label)
+uv run clearguard annotation-sheets   # writes annotation/sheets/*.xlsx (30 blind test pairs, 10 per label)
 # each annotator fills the "label" column of their own workbook, following docs/ANNOTATION_GUIDE.md
 # save the three completed workbooks in annotation/completed/ with the same file names
 uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, majority labels
-uv run clearguard evaluate            # adds scores against the majority labels
+# `agreement` also adds scores against the majority labels to results/RESULTS.md
 ```
 
 ## Tests

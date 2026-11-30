@@ -10,5 +10,3 @@ var/
 # trained models are rebuilt with `clearguard train`
 models/*
 !models/README.md
-# completed annotation workbooks contain annotators' names
-annotation/completed/

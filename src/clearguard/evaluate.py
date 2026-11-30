@@ -75,22 +75,40 @@ def evaluate(data_dir: Path, model_dir: Path, results_dir: Path, annotation_dir:
         for i, r in enumerate(test_rows):
             w.writerow({**{k: r[k] for k in fields[:6]}, **{m: p["pred"][i] for m, p in test_preds.items()}})
 
-    # Human-labelled subset (majority of three annotators), if available.
-    adjudicated = Path(annotation_dir or "") / "adjudicated.csv"
-    if annotation_dir and adjudicated.exists():
-        with adjudicated.open(newline="", encoding="utf-8") as f:
-            human = {r["pair_id"]: r["majority_label"] for r in csv.DictReader(f) if r["majority_label"]}
-        idx = [i for i, r in enumerate(test_rows) if r["pair_id"] in human]
-        gold = [human[test_rows[i]["pair_id"]] for i in idx]
-        report["human_subset"] = {
-            m: {"name": METHOD_NAMES[m], **mismatch_scores(gold, [p["pred"][i] for i in idx])}
-            for m, p in test_preds.items()
-        }
-        report["human_subset"]["_agreement"] = json.loads((Path(annotation_dir) / "agreement.json").read_text())
-
     (results_dir / "metrics.json").write_text(json.dumps(report, indent=2) + "\n")
     (results_dir / "RESULTS.md").write_text(render_markdown(report))
+    if annotation_dir:
+        human = score_human_subset(results_dir, Path(annotation_dir))
+        if human:
+            report["human_subset"] = human
     return report
+
+
+def score_human_subset(results_dir: Path, annotation_dir: Path) -> dict | None:
+    """Score the saved test predictions against the annotators' majority labels.
+
+    Uses results/test_predictions.csv, so models do not need to be loaded again
+    (DistilBERT predictions come from the machine where it was trained).
+    """
+    results_dir, annotation_dir = Path(results_dir), Path(annotation_dir)
+    adjudicated = annotation_dir / "adjudicated.csv"
+    predictions = results_dir / "test_predictions.csv"
+    if not adjudicated.exists() or not predictions.exists():
+        return None
+    with adjudicated.open(newline="", encoding="utf-8") as f:
+        human = {r["pair_id"]: r["majority_label"] for r in csv.DictReader(f) if r["majority_label"]}
+    with predictions.open(newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["pair_id"] in human]
+    methods = [m for m in METHOD_NAMES if rows and m in rows[0]]
+    gold = [human[r["pair_id"]] for r in rows]
+    out = {m: {"name": METHOD_NAMES[m], **mismatch_scores(gold, [r[m] for r in rows])} for m in methods}
+    out["_agreement"] = json.loads((annotation_dir / "agreement.json").read_text())
+    metrics_path = results_dir / "metrics.json"
+    report = json.loads(metrics_path.read_text())
+    report["human_subset"] = out
+    metrics_path.write_text(json.dumps(report, indent=2) + "\n")
+    (results_dir / "RESULTS.md").write_text(render_markdown(report))
+    return out
 
 
 def _fmt(x: float) -> str:

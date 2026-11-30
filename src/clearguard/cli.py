@@ -56,8 +56,12 @@ def cmd_sheets(args):
 
 def cmd_agreement(args):
     from .annotation import agreement
+    from .evaluate import score_human_subset
 
     print(json.dumps(agreement(Path(args.annotation)), indent=2))
+    human = score_human_subset(Path(args.results), Path(args.annotation))
+    if human:
+        print("Scores against the majority label were added to results/RESULTS.md")
 
 
 def cmd_check(args):
@@ -126,6 +130,7 @@ def main(argv=None):
 
     a = sub.add_parser("agreement", help="Fleiss/Cohen kappa from the completed workbooks")
     a.add_argument("--annotation", default=str(ANNOTATION))
+    a.add_argument("--results", default=str(RESULTS))
     a.set_defaults(func=cmd_agreement)
 
     c = sub.add_parser("check", help="check one pair from the command line")

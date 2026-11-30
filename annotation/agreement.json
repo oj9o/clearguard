@@ -1,0 +1,14 @@
+{
+  "items_in_key": 30,
+  "items_fully_labelled": 30,
+  "fleiss_kappa": 0.566,
+  "cohen_kappa_pairs": {
+    "annotator_1 vs annotator_2": 0.65,
+    "annotator_1 vs annotator_3": 0.35,
+    "annotator_2 vs annotator_3": 0.7
+  },
+  "items_all_three_agree": 17,
+  "items_without_majority": [],
+  "majority_vs_generated_agreement": 1.0,
+  "majority_vs_generated_kappa": 1.0
+}

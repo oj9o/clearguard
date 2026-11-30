@@ -212,5 +212,51 @@
       },
       "_seconds_all_methods": 0.67
     }
+  },
+  "human_subset": {
+    "rules": {
+      "name": "Deterministic rules",
+      "recall": 0.9,
+      "precision": 1.0,
+      "tp": 18,
+      "fn": 2,
+      "fp": 0,
+      "tn": 10,
+      "n": 30
+    },
+    "tfidf_lr": {
+      "name": "TF-IDF + Logistic Regression",
+      "recall": 0.95,
+      "precision": 0.7037037037037037,
+      "tp": 19,
+      "fn": 1,
+      "fp": 8,
+      "tn": 2,
+      "n": 30
+    },
+    "distilbert_rules": {
+      "name": "DistilBERT + rule verification",
+      "recall": 1.0,
+      "precision": 0.9523809523809523,
+      "tp": 20,
+      "fn": 0,
+      "fp": 1,
+      "tn": 9,
+      "n": 30
+    },
+    "_agreement": {
+      "items_in_key": 30,
+      "items_fully_labelled": 30,
+      "fleiss_kappa": 0.566,
+      "cohen_kappa_pairs": {
+        "annotator_1 vs annotator_2": 0.65,
+        "annotator_1 vs annotator_3": 0.35,
+        "annotator_2 vs annotator_3": 0.7
+      },
+      "items_all_three_agree": 17,
+      "items_without_majority": [],
+      "majority_vs_generated_agreement": 1.0,
+      "majority_vs_generated_kappa": 1.0
+    }
   }
 }
