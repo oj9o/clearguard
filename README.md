@@ -103,6 +103,17 @@ in 67.5% of pairs; DistilBERT + rules reached 100% mismatch recall and 69.0%
 alert precision. Misheard ICAO words ("tree", "fife", "niner") cause most
 false alerts, so speech recognition, not comparison, is the weak link.
 
+### Real radio (ATCO2, optional)
+
+`bash scripts/real_radio.sh` downloads the free ATCO2 one-hour test set (real
+controller and pilot speech from European towers, about 113 MB, from
+https://www.atco2.org/data via Hugging Face), transcribes 40 exchanges with
+Whisper, compares them with the human transcripts (`results/atco2_eval.json`),
+and starts the app. In **LIVE SESSION** choose **REAL RADIO** and press PLAY to
+hear the original recordings while ClearGuard checks each exchange. The corpus
+has no readback-error labels, so it is a demonstration and a transcription
+check, not a recall/precision test. Requires `uv sync --extra bert --extra radio`.
+
 Replay a turn-labelled session (pairs controller and pilot turns by call sign,
 then stores the checks in the audit trail):
 

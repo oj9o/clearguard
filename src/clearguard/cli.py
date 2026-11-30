@@ -113,6 +113,19 @@ def cmd_voice_eval(args):
         controller_voice=args.controller_voice, pilot_voice=args.pilot_voice)
 
 
+def cmd_atco2_fetch(args):
+    from .atco2 import fetch, load_pairs
+
+    dest = fetch(Path(args.dest))
+    print(f"Saved segments and {len(load_pairs(dest))} candidate exchanges in {dest}")
+
+
+def cmd_atco2_eval(args):
+    from .atco2 import evaluate
+
+    evaluate(Path(args.dest), Path(args.models), Path(args.results), limit=args.limit)
+
+
 def cmd_serve(args):
     import uvicorn
 
@@ -183,6 +196,17 @@ def main(argv=None):
     ve.add_argument("--controller-voice", default=None)
     ve.add_argument("--pilot-voice", default=None)
     ve.set_defaults(func=cmd_voice_eval)
+
+    af = sub.add_parser("atco2-fetch", help="download the free ATCO2 real-radio test hour (about 113 MB)")
+    af.add_argument("--dest", default=str(ROOT / "data" / "atco2"))
+    af.set_defaults(func=cmd_atco2_fetch)
+
+    ae = sub.add_parser("atco2-eval", help="transcribe the real-radio exchanges and compare with human transcripts")
+    ae.add_argument("--dest", default=str(ROOT / "data" / "atco2"))
+    ae.add_argument("--models", default=str(MODELS))
+    ae.add_argument("--results", default=str(RESULTS))
+    ae.add_argument("--limit", type=int, default=0)
+    ae.set_defaults(func=cmd_atco2_eval)
 
     v = sub.add_parser("serve", help="start the web app")
     v.add_argument("--host", default="127.0.0.1")

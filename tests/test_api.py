@@ -84,3 +84,30 @@ def test_page_links_versioned_assets_and_is_not_cached(client):
     page = client.get("/")
     assert "/static/app.js?v=" in page.text and page.headers["cache-control"] == "no-store"
     assert client.get("/static/app.js").headers["cache-control"] == "no-cache"
+
+
+def test_real_radio_session_serves_only_listed_audio(tmp_path, monkeypatch):
+    import csv
+    import io
+    import wave
+
+    d = tmp_path / "atco2"
+    (d / "wav").mkdir(parents=True)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(b"\x00\x00" * 16000)
+    for seg in ("rec-A__000000-000300", "rec-B__000310-000600"):
+        (d / "wav" / f"{seg}.wav").write_bytes(buf.getvalue())
+    with (d / "pairs.csv").open("w", newline="") as f:
+        wr = csv.DictWriter(f, fieldnames=["pair_id", "instruction_id", "readback_id", "instruction", "readback",
+                                           "instruction_values"])
+        wr.writeheader()
+        wr.writerow({"pair_id": "R001", "instruction_id": "rec-A__000000-000300", "readback_id": "rec-B__000310-000600",
+                     "instruction": "ryan air nine two turn right heading zero nine zero",
+                     "readback": "heading zero nine zero ryan air nine two", "instruction_values": "heading=090"})
+    monkeypatch.setenv("CLEARGUARD_ATCO2_DIR", str(d))
+    c = TestClient(create_app(db_path=str(tmp_path / "a.sqlite"), model_dir=str(tmp_path)))
+    assert any(s["id"] == "atco2_real" for s in c.get("/api/sessions").json())
+    pair = c.get("/api/sessions/atco2_real").json()["pairs"][0]
+    assert c.get(pair["instruction_audio"]).headers["content-type"] == "audio/wav"
+    assert c.get("/api/radio/not-listed.wav").status_code == 404

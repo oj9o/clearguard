@@ -352,10 +352,45 @@ function verdictText(check) {
   return `△ INCOMPLETE${detail ? " · not read back: " + detail : ""}`;
 }
 
+// Real radio: play the original recording, then transcribe it with Whisper.
+let currentAudio = null;
+function playAudio(url) {
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    currentAudio = audio;
+    audio.onended = resolve;
+    audio.onerror = resolve;
+    audio.play().catch(resolve);
+  });
+}
+
+async function realTransmission(cls, who, url, reference) {
+  const line = logLine(`${cls} speaking`, who, "♪ original radio audio…");
+  const audioBlob = await fetch(url).then((r) => r.blob());
+  await playAudio(url);
+  line.classList.remove("speaking");
+  let heard = reference;
+  if (voiceAvailable && playing) {
+    text(line.children[1], "transcribing…");
+    try {
+      const res = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: audioBlob });
+      const body = await res.json();
+      if (res.ok && body.text) heard = body.text;
+    } catch (err) { /* fall back to the human transcript */ }
+  }
+  text(line.children[1], voiceAvailable ? `heard: ${heard}` : reference);
+  const ref = document.createElement("div");
+  ref.className = "reference";
+  text(ref, `human transcript: ${reference}`);
+  line.appendChild(ref);
+  return heard;
+}
+
 async function playSession() {
   if (playing) { // stop
     playing = false;
     window.speechSynthesis?.cancel();
+    currentAudio?.pause();
     return;
   }
   playing = true;
@@ -368,20 +403,29 @@ async function playSession() {
   try {
     const session = await api(`/api/sessions/${$("session").value}`);
     logLine("hint", "", `${session.title} · ${session.pairs.length} exchanges`);
+    const real = session.kind === "audio";
     for (const pair of session.pairs) {
       if (!playing) break;
-      const c = logLine("ctrl speaking", "CTRL", pair.instruction);
-      await speak(pair.instruction, "controller");
-      c.classList.remove("speaking");
+      let instruction = pair.instruction, readback = pair.readback;
+      if (real) {
+        instruction = await realTransmission("ctrl", "CTRL", pair.instruction_audio, pair.instruction);
+        if (!playing) break;
+        readback = await realTransmission("pilot", "PILOT", pair.readback_audio, pair.readback);
+      } else {
+        const c = logLine("ctrl speaking", "CTRL", pair.instruction);
+        await speak(pair.instruction, "controller");
+        c.classList.remove("speaking");
+        if (!playing) break;
+        await sleep($("fast").checked ? 150 : 400);
+        const p = logLine("pilot speaking", "PILOT", pair.readback);
+        await speak(pair.readback, "pilot");
+        p.classList.remove("speaking");
+      }
       if (!playing) break;
-      await sleep($("fast").checked ? 150 : 400);
-      const p = logLine("pilot speaking", "PILOT", pair.readback);
-      await speak(pair.readback, "pilot");
-      p.classList.remove("speaking");
       const verdict = logLine("verdict checking", "", "checking…");
       const check = await api("/api/checks", {
         method: "POST",
-        body: JSON.stringify({ instruction: pair.instruction, readback: pair.readback, method: $("live-method").value }),
+        body: JSON.stringify({ instruction, readback, method: $("live-method").value }),
       });
       verdict.className = `verdict ${check.label}`;
       verdict.innerHTML = "";

@@ -217,3 +217,4 @@ footer { text-align: center; color: #4f6280; font-size: 11px; padding: 10px 0 22
 .session-summary { font-family: var(--mono); font-size: 12.5px; color: var(--cyan); min-height: 1em; margin: 8px 0 0; }
 @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .radio-log li { animation: none; } }
+.radio-log .reference { margin: 3px 0 0 58px; font-size: 11px; color: var(--muted); font-style: italic; }

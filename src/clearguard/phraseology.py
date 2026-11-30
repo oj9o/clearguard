@@ -70,6 +70,18 @@ AIRLINES = {
     "sky dubai": "FDB",
     "shamrock": "EIN",
     "air india": "AIC",
+    # common in the ATCO2 real-radio recordings (Prague, Brno, Sion)
+    "ryan air": "RYR",
+    "ryanair": "RYR",
+    "easy": "EZY",
+    "wizz air": "WZZ",
+    "swiss": "SWR",
+    "air france": "AFR",
+    "klm": "KLM",
+    "austrian": "AUA",
+    "eurowings": "EWG",
+    "csa": "CSA",
+    "time air": "TMA",
 }
 
 RUNWAY_SIDES = {"left": "L", "right": "R", "center": "C", "centre": "C"}

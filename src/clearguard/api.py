@@ -11,6 +11,7 @@ API contract
   POST /api/transcribe             WAV audio (request body) -> transcript (optional voice input)
   GET  /api/sessions               demo radio sessions for the live replay
   GET  /api/sessions/{id}          one session, paired into instruction/readback exchanges
+  GET  /api/radio/{segment}.wav    real-radio audio segment (ATCO2, if downloaded)
 
 Failure behaviour: invalid input -> 422, unknown check -> 404, method not
 installed/trained -> 409. A failed request writes nothing to the database.
@@ -25,7 +26,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, model_validator
@@ -34,7 +35,7 @@ from . import __version__
 from .db import AuditStore
 from .pairing import pair_turns, read_replay
 from .phraseology import LABELS
-from . import voice
+from . import atco2, voice
 from .service import Checker
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,6 +67,7 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
     model_dir = model_dir or os.environ.get("CLEARGUARD_MODEL_DIR", str(ROOT / "models"))
     examples_path = examples_path or str(ROOT / "data" / "samples" / "demo_pairs.csv")
     sessions_dir = ROOT / "data" / "samples" / "sessions"
+    atco2_dir = Path(os.environ.get("CLEARGUARD_ATCO2_DIR", str(ROOT / "data" / "atco2")))
 
     app = FastAPI(title="ClearGuard", version=__version__,
                   description="Readback verification for simulated ATC scenarios (research demonstrator).")
@@ -104,9 +106,22 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         with path.open(newline="", encoding="utf-8") as f:
             return list(csv.DictReader(f))
 
+    def radio_pairs(limit: int = 12) -> list[dict]:
+        # Exchanges with the most instruction values first: they show the checks best.
+        pairs = atco2.load_pairs(atco2_dir)
+        pairs.sort(key=lambda p: (-len(p["instruction_values"].split()), p["pair_id"]))
+        return pairs[:limit]
+
     def session_index() -> list[dict]:
         path = sessions_dir / "index.json"
-        return json.loads(path.read_text()) if path.exists() else []
+        index = json.loads(path.read_text()) if path.exists() else []
+        if radio_pairs(1):
+            index.append({"id": "atco2_real", "kind": "audio",
+                          "title": "REAL RADIO - Prague / Brno / Sion (ATCO2 recordings)",
+                          "description": "Real controller and pilot transmissions from European towers (ATCO2 free "
+                                         "test hour). You hear the original audio; Whisper transcribes it and "
+                                         "ClearGuard checks the exchange. Speaker roles follow the recording order."})
+        return index
 
     @app.get("/api/sessions")
     def sessions():
@@ -117,9 +132,22 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         meta = next((s for s in session_index() if s["id"] == session_id), None)
         if meta is None:
             raise HTTPException(status_code=404, detail="Session not found")
+        if session_id == "atco2_real":
+            pairs = [{"instruction": p["instruction"], "readback": p["readback"],
+                      "instruction_audio": f"/api/radio/{p['instruction_id']}.wav",
+                      "readback_audio": f"/api/radio/{p['readback_id']}.wav"} for p in radio_pairs()]
+            return {**meta, "turns": [], "pairs": pairs}
         turns = read_replay(sessions_dir / f"{session_id}.csv")
         pairs = [p.__dict__ for p in pair_turns(turns)]
         return {**meta, "turns": [t.__dict__ for t in turns], "pairs": pairs}
+
+    @app.get("/api/radio/{segment_id}.wav")
+    def radio_audio(segment_id: str):
+        allowed = {p[k] for p in atco2.load_pairs(atco2_dir) for k in ("instruction_id", "readback_id")}
+        path = atco2_dir / "wav" / f"{segment_id}.wav"
+        if segment_id not in allowed or not path.exists():
+            raise HTTPException(status_code=404, detail="Audio segment not found")
+        return Response(path.read_bytes(), media_type="audio/wav")
 
     @app.post("/api/checks", status_code=201)
     def create_check(req: CheckRequest):
