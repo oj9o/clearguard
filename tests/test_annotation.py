@@ -1,6 +1,6 @@
 from openpyxl import load_workbook
 
-from clearguard.annotation import ANNOTATORS, agreement, make_sheets
+from clearguard.annotation import ANNOTATORS, CHOICES, agreement, make_sheets
 
 
 def test_sheets_are_blind_and_agreement_is_computed(small_data, tmp_path):
@@ -21,7 +21,7 @@ def test_sheets_are_blind_and_agreement_is_computed(small_data, tmp_path):
             label = key[row[0].value]
             if k == 2 and row[0].value == "A001":  # one disagreement
                 label = "correct" if label != "correct" else "incomplete"
-            row[3].value = label
+            row[3].value = {v: k for k, v in CHOICES.items()}[label]  # what the dropdown writes
         wb.save(tmp_path / "completed" / path.name)
     result = agreement(tmp_path)
     assert result["items_fully_labelled"] == 30

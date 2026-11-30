@@ -44,6 +44,36 @@ GUIDE = [
 
 ANNOTATORS = ("annotator_1", "annotator_2", "annotator_3")
 
+# What annotators see in the dropdown (Arabic + English) -> stored label.
+CHOICES = {
+    "متطابق - correct": "correct",
+    "رقم أو اسم مختلف - incorrect_value": "incorrect_value",
+    "ناقص - incomplete": "incomplete",
+}
+
+# Arabic guide: (explanation in Arabic, optional English example) per row.
+GUIDE_AR = [
+    ("طريقة التعبئة (حوالي 10 دقائق، بدون كتابة ملاحظات)", ""),
+    ("", ""),
+    ("في كل سطر: المراقب الجوي يعطي تعليمات (العمود B)، والطيار يكررها (العمود C).", ""),
+    ("السؤال: هل كرر الطيار نفس الأرقام ونفس اسم الطائرة؟ اختر من القائمة في العمود D.", ""),
+    ("", ""),
+    ("متطابق: كل الأرقام واسم الطائرة نفسها. طريقة النطق لا تهم، مثلاً:", "two seven zero = two seventy = 270;  niner = 9;  tree = 3;  fife = 5"),
+    ("رقم أو اسم مختلف: رقم واحد على الأقل مختلف، أو رقم الطائرة مختلف، أو left بدل right، أو 27L بدل 27R.", ""),
+    ("ناقص: لا يوجد خطأ لكن شيء ناقص: رقم لم يُكرر، أو left/right ناقصة، أو اسم الطائرة غير موجود، أو الطيار قال فقط roger / wilco / copy.", ""),
+    ("إذا كان فيه خطأ ونقص معاً، اختر: رقم أو اسم مختلف.", ""),
+    ("", ""),
+    ("أمثلة (ليست من الأسطر المطلوبة):", ""),
+    ("المراقب قال:", "Emirates 412, climb flight level two seven zero"),
+    ("متطابق", "climb flight level two seventy, Emirates 412"),
+    ("رقم أو اسم مختلف (370 بدل 270)", "climb flight level three seven zero, Emirates 412"),
+    ("رقم أو اسم مختلف (421 بدل 412)", "climb flight level two seven zero, Emirates 421"),
+    ("ناقص (لم يكرر الرقم)", "roger, Emirates 412"),
+    ("ناقص (اسم الطائرة غير موجود)", "climb flight level two seven zero"),
+    ("", ""),
+    ("اشتغل لحالك، ولا تستخدم أدوات ذكاء اصطناعي، ولا تناقش الأسطر مع أحد. عمود الملاحظات اختياري.", ""),
+]
+
 
 def sample_items(test_rows: list[dict], n: int, seed: int, prefix: str = "A") -> list[dict]:
     rng = random.Random(seed)
@@ -56,7 +86,7 @@ def sample_items(test_rows: list[dict], n: int, seed: int, prefix: str = "A") ->
     return [{"item_id": f"{prefix}{i + 1:03d}", **r} for i, r in enumerate(items)]
 
 
-def make_sheets(test_rows: list[dict], out_dir: Path, n: int = 60, seed: int = 2027, prefix: str = "B") -> list[Path]:
+def make_sheets(test_rows: list[dict], out_dir: Path, n: int = 30, seed: int = 2028, prefix: str = "C") -> list[Path]:
     out_dir = Path(out_dir)
     (out_dir / "sheets").mkdir(parents=True, exist_ok=True)
     items = sample_items(test_rows, n, seed, prefix)
@@ -75,27 +105,37 @@ def make_sheets(test_rows: list[dict], out_dir: Path, n: int = 60, seed: int = 2
         wb = Workbook()
         ws = wb.active
         ws.title = "Label"
-        ws.append(["item_id", "controller_instruction", "pilot_readback", "label", "notes"])
+        ws.append(["item_id", "controller_instruction", "pilot_readback", "label", "notes (optional)"])
         for cell in ws[1]:
             cell.font = Font(bold=True, color="FFFFFF")
             cell.fill = PatternFill("solid", fgColor="1F3A5F")
         for it in order:
             ws.append([it["item_id"], it["instruction"], it["readback"], "", ""])
-        dv = DataValidation(type="list", formula1='"' + ",".join(LABELS) + '"', allow_blank=True,
-                            showErrorMessage=True, errorTitle="Choose a label",
-                            error="Use the dropdown: correct, incorrect_value or incomplete")
+        dv = DataValidation(type="list", formula1='"' + ",".join(CHOICES) + '"', allow_blank=True,
+                            showErrorMessage=True, errorTitle="اختر من القائمة",
+                            error="اختر: متطابق / رقم أو اسم مختلف / ناقص")
         ws.add_data_validation(dv)
         dv.add(f"D2:D{len(order) + 1}")
-        for col, width in zip("ABCDE", (9, 70, 70, 18, 30)):
+        for col, width in zip("ABCDE", (9, 62, 62, 34, 22)):
             ws.column_dimensions[col].width = width
         for row in ws.iter_rows(min_row=2):
             for cell in row[1:3]:
                 cell.alignment = Alignment(wrap_text=True, vertical="top")
         ws.freeze_panes = "B2"
-        guide = wb.create_sheet("Guide")
+        guide = wb.create_sheet("طريقة التعبئة", 0)
+        guide.sheet_view.rightToLeft = True
+        for ar, en in GUIDE_AR:
+            guide.append([ar, en])
+        guide.column_dimensions["A"].width = 70
+        guide.column_dimensions["B"].width = 60
+        for row in guide.iter_rows():
+            row[0].alignment = Alignment(horizontal="right", vertical="top", wrap_text=True, readingOrder=2)
+            row[1].alignment = Alignment(horizontal="left", vertical="top", wrap_text=True, readingOrder=1)
+        guide["A1"].font = Font(bold=True, size=14)
+        english = wb.create_sheet("Guide (English)")
         for line in GUIDE:
-            guide.append([line])
-        guide.column_dimensions["A"].width = 120
+            english.append([line])
+        english.column_dimensions["A"].width = 120
         path = out_dir / "sheets" / f"ClearGuard_labels_{name}.xlsx"
         wb.save(path)
         paths.append(path)
@@ -107,7 +147,8 @@ def read_sheet(path: Path) -> dict[str, str]:
     labels = {}
     for row in ws.iter_rows(min_row=2, values_only=True):
         if row and row[0]:
-            labels[str(row[0])] = (str(row[3]).strip().lower() if row[3] else "")
+            raw = str(row[3]).strip() if row[3] else ""
+            labels[str(row[0])] = CHOICES.get(raw, raw.lower())
     return labels
 
 
