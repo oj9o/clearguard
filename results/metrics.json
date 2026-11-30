@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-11-29T18:39:53+00:00",
+  "created_at": "2026-11-30T06:30:55+00:00",
   "data_manifest": {
     "generator_version": "1.0",
     "seed": 7102,
@@ -95,7 +95,35 @@
           }
         }
       },
-      "_seconds_all_methods": 0.11
+      "distilbert_rules": {
+        "name": "DistilBERT + rule verification",
+        "version": "distilbert-e2-lr5e-05-seed7102",
+        "recall": 1.0,
+        "precision": 0.9966777408637874,
+        "tp": 300,
+        "fn": 0,
+        "fp": 1,
+        "tn": 299,
+        "n": 600,
+        "confusion": {
+          "correct": {
+            "correct": 299,
+            "incorrect_value": 1,
+            "incomplete": 0
+          },
+          "incorrect_value": {
+            "correct": 0,
+            "incorrect_value": 150,
+            "incomplete": 0
+          },
+          "incomplete": {
+            "correct": 0,
+            "incorrect_value": 3,
+            "incomplete": 147
+          }
+        }
+      },
+      "_seconds_all_methods": 2.53
     },
     "test": {
       "rules": {
@@ -154,7 +182,35 @@
           }
         }
       },
-      "_seconds_all_methods": 0.07
+      "distilbert_rules": {
+        "name": "DistilBERT + rule verification",
+        "version": "distilbert-e2-lr5e-05-seed7102",
+        "recall": 0.965,
+        "precision": 0.8318965517241379,
+        "tp": 193,
+        "fn": 7,
+        "fp": 39,
+        "tn": 161,
+        "n": 400,
+        "confusion": {
+          "correct": {
+            "correct": 161,
+            "incorrect_value": 1,
+            "incomplete": 38
+          },
+          "incorrect_value": {
+            "correct": 3,
+            "incorrect_value": 92,
+            "incomplete": 5
+          },
+          "incomplete": {
+            "correct": 4,
+            "incorrect_value": 0,
+            "incomplete": 96
+          }
+        }
+      },
+      "_seconds_all_methods": 0.67
     }
   }
 }

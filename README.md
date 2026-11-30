@@ -37,7 +37,7 @@ web page: label, evidence table, reviewer confirm/correct  →  SQLite audit tra
 
 | | |
 |---|---|
-| Tested on | Ubuntu 22.04, Python 3.13 (development and tests); see "Tested runs" below for macOS |
+| Tested on | macOS 27.2.1 on Apple M5 with Python 3.14.7, and Ubuntu 22.04 with Python 3.13 (see "Tested runs") |
 | Python | 3.10 or newer |
 | Package manager | [uv](https://docs.astral.sh/uv/) (recommended) or pip |
 | Hardware | Any laptop. Rules and TF-IDF need no GPU (training < 10 s). DistilBERT (optional) runs on CPU, Apple-silicon GPU (MPS) or CUDA |
@@ -106,12 +106,25 @@ set the variables in your shell:
 
 ## Reproduce the results
 
+One command does everything below (install with the DistilBERT extra, tests,
+training, evaluation) and saves the output to `results/run_log.txt`:
+
+```bash
+bash scripts/reproduce.sh
+```
+
+Step by step:
+
 ```bash
 uv run clearguard generate   # optional: recreates data/generated/ byte for byte (seed 7102)
 uv run clearguard train      # TF-IDF + LR; C chosen on the validation split
 uv run clearguard train --bert --epochs 2   # optional DistilBERT (needs the bert extra)
 uv run clearguard evaluate   # writes results/RESULTS.md, results/metrics.json, results/test_predictions.csv
 ```
+
+Rules, data and TF-IDF results reproduce exactly. DistilBERT results can differ slightly between
+machines because GPU arithmetic is not bit-identical; the reported run is logged in
+`results/run_log.txt`.
 
 The test split is only used by `evaluate`; all choices (TF-IDF regularisation,
 DistilBERT epoch) are made on the validation split during `train`.
@@ -165,7 +178,8 @@ src/clearguard/
 data/generated/    frozen train/val/test CSVs + MANIFEST.json (hashes)
 data/samples/      demo pairs and a turn-labelled replay
 annotation/        key, blank workbooks, agreement results
-docs/              DATA.md (how data is made), ANNOTATION_GUIDE.md
+docs/              REQUIREMENTS.md (user stories), DATA.md (how data is made), ANNOTATION_GUIDE.md
+scripts/           reproduce.sh (one-command full run)
 results/           RESULTS.md, metrics.json, test_predictions.csv
 tests/             pytest suite
 ```
@@ -175,6 +189,7 @@ tests/             pytest suite
 | Date | System | Python | What was run |
 |---|---|---|---|
 | 29 Nov 2026 | Ubuntu 22.04 (x86-64) | 3.13 | full test suite, generate, train, evaluate, serve |
+| 30 Nov 2026 | macOS 27.2.1, Apple M5 (MPS GPU) | 3.14.7 (uv 0.12.10) | `scripts/reproduce.sh`: 59 tests passed, TF-IDF and DistilBERT trained (DistilBERT 2 epochs in 34 s), evaluation; log in `results/run_log.txt` |
 
 ## References
 
