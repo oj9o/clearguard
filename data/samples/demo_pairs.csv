@@ -1,0 +1,9 @@
+title,instruction,readback,expected_label
+"Wrong flight level (FL270 read back as FL370)","Emirates four one two, climb flight level two seven zero","Climb flight level three seven zero, Emirates four one two",incorrect_value
+"Correct readback, grouped numbers","Etihad one zero one, turn left heading zero niner zero, descend and maintain one zero thousand feet","Left heading zero ninety, down to ten thousand feet, Etihad one oh one",correct
+"Similar call sign (412 vs 421)","Emirates four one two, contact approach one two four decimal three five","One two four decimal three five, Emirates four two one",incorrect_value
+"Turn direction not read back","Speedbird two seven, turn right heading one four zero, reduce speed two one zero knots","Heading one four zero, speed two one zero, Speedbird two seven",incomplete
+"Acknowledgement only","Gulf Air five, runway two seven left, cleared to land","Roger, Gulf Air five",incomplete
+"Runway side swapped","Qatari eight one, line up and wait runway three one right","Line up and wait runway three one left, Qatari eight one",incorrect_value
+"Two values, one missing","Lufthansa niner, climb flight level one eight zero, squawk four five two one","Climbing flight level one eight zero, Lufthansa niner",incomplete
+"Correct readback with speech noise","Turkish six six, descend to flight level one two zero, contact radar one three two decimal eight","uh descending flight-level one two zero, one three two decimal eight, turkish six six",correct

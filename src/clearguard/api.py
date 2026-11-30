@@ -1,0 +1,124 @@
+"""FastAPI service: the JSON API and the browser workspace on one local server.
+
+API contract
+  POST /api/checks                 check a pair; always stored in the audit trail
+  GET  /api/checks?status=...      history (all | open | reviewed)
+  GET  /api/checks/{id}            one stored check with its review
+  PUT  /api/checks/{id}/review     confirm or correct a result (idempotent)
+  GET  /api/methods                which methods are available on this machine
+  GET  /api/examples               sample pairs for the demo
+  GET  /api/health                 versions and counts
+
+Failure behaviour: invalid input -> 422, unknown check -> 404, method not
+installed/trained -> 409. A failed request writes nothing to the database.
+"""
+
+from __future__ import annotations
+
+import csv
+import os
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, model_validator
+
+from . import __version__
+from .db import AuditStore
+from .phraseology import LABELS
+from .service import Checker
+
+ROOT = Path(__file__).resolve().parents[2]
+STATIC = Path(__file__).parent / "static"
+
+
+class CheckRequest(BaseModel):
+    instruction: str = Field(min_length=3, max_length=500, description="Controller transmission")
+    readback: str = Field(min_length=1, max_length=500, description="Pilot readback")
+    method: Literal["rules", "tfidf_lr", "distilbert_rules"] = "rules"
+
+
+class ReviewRequest(BaseModel):
+    reviewer: str = Field(min_length=1, max_length=80)
+    decision: Literal["confirm", "correct"]
+    corrected_label: Literal["correct", "incorrect_value", "incomplete"] | None = None
+    note: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def corrected_label_needed(self):
+        if self.decision == "correct" and self.corrected_label is None:
+            raise ValueError("corrected_label is required when decision is 'correct'")
+        return self
+
+
+def create_app(db_path: str | None = None, model_dir: str | None = None,
+               examples_path: str | None = None) -> FastAPI:
+    db_path = db_path or os.environ.get("CLEARGUARD_DB", str(ROOT / "var" / "clearguard.sqlite"))
+    model_dir = model_dir or os.environ.get("CLEARGUARD_MODEL_DIR", str(ROOT / "models"))
+    examples_path = examples_path or str(ROOT / "data" / "samples" / "demo_pairs.csv")
+
+    app = FastAPI(title="ClearGuard", version=__version__,
+                  description="Readback verification for simulated ATC scenarios (research demonstrator).")
+    store = AuditStore(db_path)
+    checker = Checker(Path(model_dir))
+    app.state.store, app.state.checker = store, checker
+
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok", "version": __version__, "database": db_path, **store.counts()}
+
+    @app.get("/api/methods")
+    def methods():
+        return checker.methods()
+
+    @app.get("/api/examples")
+    def examples():
+        path = Path(examples_path)
+        if not path.exists():
+            return []
+        with path.open(newline="", encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
+    @app.post("/api/checks", status_code=201)
+    def create_check(req: CheckRequest):
+        try:
+            result, version = checker.check(req.instruction, req.readback, req.method)
+        except LookupError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        data = result.to_dict()
+        check_id = store.add_check(req.instruction, req.readback, req.method, version, data)
+        return store.get(check_id) | {
+            "instruction_normalized": data["instruction_normalized"],
+            "readback_normalized": data["readback_normalized"],
+        }
+
+    @app.get("/api/checks")
+    def list_checks(status: Literal["all", "open", "reviewed"] = "all", limit: int = 100):
+        return store.list(status=status, limit=max(1, min(limit, 1000)))
+
+    @app.get("/api/checks/{check_id}")
+    def get_check(check_id: int):
+        item = store.get(check_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="Check not found")
+        return item
+
+    @app.put("/api/checks/{check_id}/review")
+    def review(check_id: int, req: ReviewRequest):
+        item = store.get(check_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="Check not found")
+        final = item["label"] if req.decision == "confirm" else req.corrected_label
+        assert final in LABELS
+        store.set_review(check_id, req.reviewer, req.decision, final, req.note)
+        return store.get(check_id)
+
+    @app.get("/", include_in_schema=False)
+    def index():
+        return FileResponse(STATIC / "index.html")
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    return app
+

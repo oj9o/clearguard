@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearGuard · Readback verification</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◈</span>
+      <div>
+        <h1>ClearGuard</h1>
+        <p>Readback verification for simulated ATC scenarios</p>
+      </div>
+    </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </header>
+
+  <p class="disclaimer">Research demonstrator for simulated, generated data only. Not for live operations,
+    controller assessment or approved training.</p>
+
+  <main class="layout">
+    <section class="panel" aria-labelledby="verify-title">
+      <h2 id="verify-title">Check a readback</h2>
+      <form id="check-form">
+        <label for="instruction">Controller instruction</label>
+        <textarea id="instruction" rows="3" required minlength="3"
+          placeholder="Emirates four one two, climb flight level two seven zero"></textarea>
+
+        <label for="readback">Pilot readback</label>
+        <textarea id="readback" rows="3" required
+          placeholder="Climb flight level three seven zero, Emirates four one two"></textarea>
+
+        <div class="row">
+          <div>
+            <label for="method">Method</label>
+            <select id="method"></select>
+          </div>
+          <div>
+            <label for="example">Load an example</label>
+            <select id="example"><option value="">Choose…</option></select>
+          </div>
+        </div>
+        <button type="submit" class="primary" id="check-btn">Check readback</button>
+        <p class="error" id="check-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="panel result" id="result" aria-live="polite" hidden>
+      <div class="result-head">
+        <span class="badge" id="badge"></span>
+        <span class="meta" id="meta"></span>
+      </div>
+      <p class="reason" id="reason"></p>
+      <table class="evidence">
+        <thead><tr><th>Value</th><th>Instruction</th><th>Readback</th><th>Status</th></tr></thead>
+        <tbody id="evidence"></tbody>
+      </table>
+      <details>
+        <summary>Normalised text used for the comparison</summary>
+        <p><strong>Instruction:</strong> <code id="norm-i"></code></p>
+        <p><strong>Readback:</strong> <code id="norm-r"></code></p>
+      </details>
+
+      <form id="review-form" class="review">
+        <h3>Reviewer decision</h3>
+        <div class="row">
+          <div>
+            <label for="reviewer">Reviewer</label>
+            <input id="reviewer" required maxlength="80" placeholder="Your name">
+          </div>
+          <div>
+            <label for="decision">Decision</label>
+            <select id="decision">
+              <option value="confirm">Confirm result</option>
+              <option value="correct">Correct the label</option>
+            </select>
+          </div>
+          <div id="corrected-wrap" hidden>
+            <label for="corrected">Correct label</label>
+            <select id="corrected">
+              <option value="correct">correct</option>
+              <option value="incorrect_value">incorrect_value</option>
+              <option value="incomplete">incomplete</option>
+            </select>
+          </div>
+        </div>
+        <label for="note">Note (optional)</label>
+        <input id="note" maxlength="500" placeholder="Why you confirmed or changed it">
+        <button type="submit" class="secondary">Save review</button>
+        <p class="saved" id="review-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="panel history" aria-labelledby="history-title">
+      <div class="history-head">
+        <h2 id="history-title">Audit trail</h2>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-status="open" class="tab active">Open alerts</button>
+          <button role="tab" data-status="all" class="tab">All</button>
+          <button role="tab" data-status="reviewed" class="tab">Reviewed</button>
+        </div>
+      </div>
+      <ul id="history" class="history-list"></ul>
+    </section>
+  </main>
+
+  <footer>ClearGuard · MAAI 7102 course project · Mouza Aldarmaki</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
