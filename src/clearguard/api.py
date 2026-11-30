@@ -132,6 +132,8 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         meta = next((s for s in session_index() if s["id"] == session_id), None)
         if meta is None:
             raise HTTPException(status_code=404, detail="Session not found")
+        if meta.get("kind") == "text_cases":
+            return {**meta, "turns": [], "pairs": json.loads((sessions_dir / f"{session_id}.json").read_text())}
         if session_id == "atco2_real":
             pairs = [{"instruction": p["instruction"], "readback": p["readback"],
                       "instruction_audio": f"/api/radio/{p['instruction_id']}.wav",

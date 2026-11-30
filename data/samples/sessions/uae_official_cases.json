@@ -1,0 +1,17 @@
+[
+  {
+    "instruction": "upon passing one thousand feet turn left track zero niner zero",
+    "readback": "one zero nine",
+    "source": "GCAA AAIS Final Report AIFN/0008/2016 (Emirates 521 accident report), section 1.9, Dubai Tower to UAE706, 3 Aug 2016, about 0832 UTC. Instruction quoted verbatim; the readback is printed only as the heading \"one zero nine\", which the Tower corrected."
+  },
+  {
+    "instruction": "go around, follow the runway 31L procedure, climb four thousand feet",
+    "readback": "Roger Etihad Niner Eight Seven Eight",
+    "source": "GCAA AAIS Final Report AIFN/0007/2020 (Etihad B787, Abu Dhabi, 6 Jun 2020), 1001:28-1001:52 UTC. The instruction is the report's summary (not verbatim); the crew reply is quoted verbatim. ATC had to repeat the instruction because it was not read back."
+  },
+  {
+    "instruction": "Emirates five two four line up runway 30 right.",
+    "readback": "Line up runway 30 right Emirates five two four.",
+    "source": "GCAA AAIS Final Summary Report AIFN/0001/2022 (runway incursion, Dubai, 9 Jan 2022), 1802:46 UTC, both quoted verbatim. The readback was correct, yet the crew took the line-up instruction as a takeoff clearance."
+  }
+]

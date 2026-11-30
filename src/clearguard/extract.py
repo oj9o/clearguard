@@ -21,7 +21,7 @@ ALTITUDE_VERB_RE = re.compile(
     r"(?: and maintain| and)?(?: to)? (\d{3,5})\b(?! knots)"
 )
 FEET_RE = re.compile(r"\b(\d{4,5}) feet\b")
-HEADING_RE = re.compile(r"\bheading (\d{1,3})\b")
+HEADING_RE = re.compile(r"\b(?:heading|track) (\d{1,3})\b")
 SPEED_RE = re.compile(r"\bspeed (\d{2,3})\b|\b(\d{2,3}) knots\b")
 FREQUENCY_RE = re.compile(r"\b(1[1-3]\d\.\d{1,3})\b")
 RUNWAY_RE = re.compile(
@@ -50,6 +50,8 @@ class Extraction:
 
 
 def _altitude(text: str) -> Value | None:
+    # "upon passing one thousand feet" is a condition, not an altitude clearance.
+    text = re.sub(r"\b(?:passing|leaving|through) (?:flight level )?\d{3,5}(?: feet)?\b", " ", text)
     m = FLIGHT_LEVEL_RE.search(text)
     if m:
         return Value(f"FL{int(m.group(1)):03d}", m.group(0))

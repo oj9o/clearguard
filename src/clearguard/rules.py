@@ -82,9 +82,28 @@ def label_from_evidence(evidence: list[SlotCheck]) -> tuple[str, str]:
     return "correct", "All instruction values were read back unchanged."
 
 
+def _bare_number_readback(evidence: list[SlotCheck], rb: Extraction) -> None:
+    """Real pilots often read back only the number ("one zero nine"). If exactly one
+    heading/altitude/speed value is missing and the readback holds one unused
+    three-digit number, compare that number with the missing value."""
+    missing = [e for e in evidence if e.status == "missing" and e.slot in ("heading", "altitude", "speed")]
+    if len(missing) != 1:
+        return
+    used = {v.text for v in rb.values.values()}
+    numbers = [t for t in rb.normalized.split() if t.isdigit() and len(t) == 3
+               and not any(t in u.split() for u in used)]
+    if len(numbers) != 1:
+        return
+    e = missing[0]
+    heard = {"heading": numbers[0], "altitude": f"FL{numbers[0]}", "speed": f"{int(numbers[0])} kt"}[e.slot]
+    e.readback = heard
+    e.status = "match" if heard == e.instruction else "mismatch"
+
+
 def check_rules(instruction: str, readback: str) -> CheckResult:
     instr, rb = extract(instruction), extract(readback)
     evidence = compare(instr, rb)
+    _bare_number_readback(evidence, rb)
     label, reason = label_from_evidence(evidence)
     return CheckResult(
         label=label,

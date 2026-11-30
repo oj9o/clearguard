@@ -39,3 +39,15 @@ def test_wrong_value_wins_over_missing_value():
     r = check_rules("Emirates one, climb flight level two seven zero, speed two five zero knots",
                     "Flight level three seven zero, Emirates one")
     assert r.label == "incorrect_value"
+
+
+def test_real_uae_cases_from_official_reports():
+    """Exchanges published by the UAE AAIS (see data/samples/sessions/uae_official_cases.json)."""
+    dubai_2016 = check_rules("upon passing one thousand feet turn left track zero niner zero", "one zero nine")
+    assert dubai_2016.label == "incorrect_value" and "109" in dubai_2016.reason
+    abu_dhabi_2020 = check_rules("go around, follow the runway 31L procedure, climb four thousand feet",
+                                 "Roger Etihad Niner Eight Seven Eight")
+    assert abu_dhabi_2020.label == "incomplete"
+    dubai_2022 = check_rules("Emirates five two four line up runway 30 right.",
+                             "Line up runway 30 right Emirates five two four.")
+    assert dubai_2022.label == "correct"  # the readback was right; the clearance was misunderstood

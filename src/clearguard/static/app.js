@@ -433,6 +433,12 @@ async function playSession() {
       verdict.title = "Click to see the evidence and review";
       verdict.addEventListener("click", async () => showResult({ ...(await api(`/api/checks/${check.id}`)),
         instruction_normalized: check.instruction_normalized, readback_normalized: check.readback_normalized }));
+      if (pair.source) {
+        const src = document.createElement("div");
+        src.className = "reference";
+        text(src, `source: ${pair.source}`);
+        verdict.after(src);
+      }
       counts.checked += 1;
       if (check.alert) counts.alerts += 1;
       showResult(check);
