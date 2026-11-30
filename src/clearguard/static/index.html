@@ -9,29 +9,52 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true">◈</span>
+      <span class="radar" aria-hidden="true"></span>
       <div>
-        <h1>ClearGuard</h1>
-        <p>Readback verification for simulated ATC scenarios</p>
+        <h1>CLEARGUARD</h1>
+        <p>Readback verification · simulated ATC</p>
       </div>
     </div>
-    <div class="stats" id="stats" aria-live="polite"></div>
+    <div class="status">
+      <div class="lamp" id="lamp-rules"><i></i>RULES</div>
+      <div class="lamp" id="lamp-tfidf_lr"><i></i>TF-IDF</div>
+      <div class="lamp" id="lamp-distilbert_rules"><i></i>DISTILBERT</div>
+      <div class="lamp" id="lamp-voice"><i></i>VOICE</div>
+      <div class="clock" id="clock">--:--:-- UTC</div>
+    </div>
   </header>
 
-  <p class="disclaimer">Research demonstrator for simulated, generated data only. Not for live operations,
-    controller assessment or approved training.</p>
+  <div class="counters" id="stats" aria-live="polite"></div>
 
-  <main class="layout">
-    <section class="panel" aria-labelledby="verify-title">
-      <h2 id="verify-title">Check a readback</h2>
+  <main class="console">
+    <section class="panel input" aria-labelledby="tx-title">
+      <h2 id="tx-title">TRANSMISSIONS</h2>
       <form id="check-form">
-        <label for="instruction">Controller instruction</label>
-        <textarea id="instruction" rows="3" required minlength="3"
-          placeholder="Emirates four one two, climb flight level two seven zero"></textarea>
+        <div class="strip ctrl">
+          <div class="strip-head">
+            <label for="instruction"><span class="tag">CTRL</span> Controller instruction</label>
+            <div class="audio-tools">
+              <button type="button" class="mic" data-target="instruction" title="Record from microphone">● REC</button>
+              <label class="upload" title="Upload an audio file">UPLOAD<input type="file" accept="audio/*,.wav" data-target="instruction" hidden></label>
+            </div>
+          </div>
+          <textarea id="instruction" rows="3" required minlength="3"
+            placeholder="Emirates four one two, climb flight level two seven zero"></textarea>
+          <p class="heard" id="heard-instruction"></p>
+        </div>
 
-        <label for="readback">Pilot readback</label>
-        <textarea id="readback" rows="3" required
-          placeholder="Climb flight level three seven zero, Emirates four one two"></textarea>
+        <div class="strip pilot">
+          <div class="strip-head">
+            <label for="readback"><span class="tag">PILOT</span> Readback</label>
+            <div class="audio-tools">
+              <button type="button" class="mic" data-target="readback" title="Record from microphone">● REC</button>
+              <label class="upload" title="Upload an audio file">UPLOAD<input type="file" accept="audio/*,.wav" data-target="readback" hidden></label>
+            </div>
+          </div>
+          <textarea id="readback" rows="3" required
+            placeholder="Climb flight level three seven zero, Emirates four one two"></textarea>
+          <p class="heard" id="heard-readback"></p>
+        </div>
 
         <div class="row">
           <div>
@@ -39,75 +62,79 @@
             <select id="method"></select>
           </div>
           <div>
-            <label for="example">Load an example</label>
+            <label for="example">Example</label>
             <select id="example"><option value="">Choose…</option></select>
           </div>
         </div>
-        <button type="submit" class="primary" id="check-btn">Check readback</button>
+        <button type="submit" class="check" id="check-btn">CHECK READBACK</button>
         <p class="error" id="check-error" role="alert"></p>
       </form>
     </section>
 
-    <section class="panel result" id="result" aria-live="polite" hidden>
-      <div class="result-head">
-        <span class="badge" id="badge"></span>
-        <span class="meta" id="meta"></span>
-      </div>
-      <p class="reason" id="reason"></p>
-      <table class="evidence">
-        <thead><tr><th>Value</th><th>Instruction</th><th>Readback</th><th>Status</th></tr></thead>
-        <tbody id="evidence"></tbody>
-      </table>
-      <details>
-        <summary>Normalised text used for the comparison</summary>
-        <p><strong>Instruction:</strong> <code id="norm-i"></code></p>
-        <p><strong>Readback:</strong> <code id="norm-r"></code></p>
-      </details>
-
-      <form id="review-form" class="review">
-        <h3>Reviewer decision</h3>
-        <div class="row">
-          <div>
-            <label for="reviewer">Reviewer</label>
-            <input id="reviewer" required maxlength="80" placeholder="Your name">
-          </div>
-          <div>
-            <label for="decision">Decision</label>
-            <select id="decision">
-              <option value="confirm">Confirm result</option>
-              <option value="correct">Correct the label</option>
-            </select>
-          </div>
-          <div id="corrected-wrap" hidden>
-            <label for="corrected">Correct label</label>
-            <select id="corrected">
-              <option value="correct">correct</option>
-              <option value="incorrect_value">incorrect_value</option>
-              <option value="incomplete">incomplete</option>
-            </select>
-          </div>
+    <section class="panel result" aria-labelledby="result-title">
+      <h2 id="result-title">RESULT</h2>
+      <div id="empty-result" class="placeholder">Enter or record a controller instruction and the pilot readback, then press CHECK READBACK.</div>
+      <div id="result" hidden>
+        <div class="banner" id="banner">
+          <span class="banner-label" id="badge"></span>
+          <span class="banner-meta" id="meta"></span>
         </div>
-        <label for="note">Note (optional)</label>
-        <input id="note" maxlength="500" placeholder="Why you confirmed or changed it">
-        <button type="submit" class="secondary">Save review</button>
-        <p class="saved" id="review-status" role="status"></p>
-      </form>
+        <p class="reason" id="reason"></p>
+        <table class="evidence">
+          <thead><tr><th>VALUE</th><th>CONTROLLER</th><th>PILOT</th><th>STATUS</th></tr></thead>
+          <tbody id="evidence"></tbody>
+        </table>
+        <details>
+          <summary>Normalised text used for the comparison</summary>
+          <p><span class="tag">CTRL</span> <code id="norm-i"></code></p>
+          <p><span class="tag">PILOT</span> <code id="norm-r"></code></p>
+        </details>
+
+        <form id="review-form" class="review">
+          <h3>REVIEWER DECISION</h3>
+          <div class="row">
+            <div>
+              <label for="reviewer">Reviewer</label>
+              <input id="reviewer" required maxlength="80" placeholder="Name">
+            </div>
+            <div>
+              <label for="decision">Decision</label>
+              <select id="decision">
+                <option value="confirm">Confirm result</option>
+                <option value="correct">Correct the label</option>
+              </select>
+            </div>
+            <div id="corrected-wrap" hidden>
+              <label for="corrected">Correct label</label>
+              <select id="corrected">
+                <option value="correct">correct</option>
+                <option value="incorrect_value">incorrect_value</option>
+                <option value="incomplete">incomplete</option>
+              </select>
+            </div>
+          </div>
+          <label for="note">Note (optional)</label>
+          <input id="note" maxlength="500" placeholder="Why you confirmed or changed it">
+          <button type="submit" class="secondary">SAVE REVIEW</button>
+          <p class="saved" id="review-status" role="status"></p>
+        </form>
+      </div>
     </section>
 
-    <section class="panel history" aria-labelledby="history-title">
-      <div class="history-head">
-        <h2 id="history-title">Audit trail</h2>
+    <section class="panel log" aria-labelledby="log-title">
+      <div class="log-head">
+        <h2 id="log-title">AUDIT LOG</h2>
         <div class="tabs" role="tablist">
-          <button role="tab" data-status="open" class="tab active">Open alerts</button>
-          <button role="tab" data-status="all" class="tab">All</button>
-          <button role="tab" data-status="reviewed" class="tab">Reviewed</button>
+          <button role="tab" data-status="open" class="tab active">OPEN ALERTS</button>
+          <button role="tab" data-status="all" class="tab">ALL</button>
+          <button role="tab" data-status="reviewed" class="tab">REVIEWED</button>
         </div>
       </div>
-      <ul id="history" class="history-list"></ul>
+      <ul id="history" class="log-list"></ul>
     </section>
   </main>
 
-  <footer>ClearGuard · MAAI 7102 course project · Mouza Aldarmaki</footer>
+  <footer>Research demonstrator on generated data · not for live operations or controller assessment · MAAI 7102 · Mouza Aldarmaki</footer>
   <script src="/static/app.js"></script>
 </body>
 </html>
