@@ -40,6 +40,8 @@ from .service import Checker
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).parent / "static"
+AUDIO_TYPES = {".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".aac": "audio/aac",
+               ".ogg": "audio/ogg", ".webm": "audio/webm", ".caf": "audio/x-caf"}
 
 
 class CheckRequest(BaseModel):
@@ -133,7 +135,15 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         if meta is None:
             raise HTTPException(status_code=404, detail="Session not found")
         if meta.get("kind") == "text_cases":
-            return {**meta, "turns": [], "pairs": json.loads((sessions_dir / f"{session_id}.json").read_text())}
+            pairs = json.loads((sessions_dir / f"{session_id}.json").read_text())
+            audio_dir = sessions_dir / f"{session_id}_audio"
+            for i, pair in enumerate(pairs, 1):
+                for side, role in (("instruction", "controller"), ("readback", "pilot")):
+                    found = sorted(audio_dir.glob(f"{i}_{role}.*")) if audio_dir.exists() else []
+                    found = [f for f in found if f.suffix.lower() in AUDIO_TYPES]
+                    if found:
+                        pair[f"{side}_recording"] = f"/api/case-audio/{session_id}/{found[0].name}"
+            return {**meta, "turns": [], "pairs": pairs}
         if session_id == "atco2_real":
             pairs = [{"instruction": p["instruction"], "readback": p["readback"],
                       "instruction_audio": f"/api/radio/{p['instruction_id']}.wav",
@@ -142,6 +152,15 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         turns = read_replay(sessions_dir / f"{session_id}.csv")
         pairs = [p.__dict__ for p in pair_turns(turns)]
         return {**meta, "turns": [t.__dict__ for t in turns], "pairs": pairs}
+
+    @app.get("/api/case-audio/{session_id}/{filename}")
+    def case_audio(session_id: str, filename: str):
+        audio_dir = sessions_dir / f"{session_id}_audio"
+        path = audio_dir / filename
+        allowed = {f.name for f in audio_dir.glob("*")} if audio_dir.exists() else set()
+        if filename not in allowed or path.suffix.lower() not in AUDIO_TYPES:
+            raise HTTPException(status_code=404, detail="Recording not found")
+        return Response(path.read_bytes(), media_type=AUDIO_TYPES[path.suffix.lower()])
 
     @app.get("/api/radio/{segment_id}.wav")
     def radio_audio(segment_id: str):

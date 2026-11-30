@@ -413,13 +413,21 @@ async function playSession() {
         readback = await realTransmission("pilot", "PILOT", pair.readback_audio, pair.readback);
       } else {
         const c = logLine("ctrl speaking", "CTRL", pair.instruction);
-        await speak(pair.instruction, "controller");
+        if (pair.instruction_recording) await playAudio(pair.instruction_recording);
+        else await speak(pair.instruction, "controller");
         c.classList.remove("speaking");
         if (!playing) break;
         await sleep($("fast").checked ? 150 : 400);
         const p = logLine("pilot speaking", "PILOT", pair.readback);
-        await speak(pair.readback, "pilot");
+        if (pair.readback_recording) await playAudio(pair.readback_recording);
+        else await speak(pair.readback, "pilot");
         p.classList.remove("speaking");
+        if (pair.instruction_recording || pair.readback_recording) {
+          const note = document.createElement("div");
+          note.className = "reference";
+          text(note, "voices: human re-enactment by volunteers (words from the report)");
+          p.appendChild(note);
+        }
       }
       if (!playing) break;
       const verdict = logLine("verdict checking", "", "checking…");

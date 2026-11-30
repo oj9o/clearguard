@@ -111,3 +111,21 @@ def test_real_radio_session_serves_only_listed_audio(tmp_path, monkeypatch):
     pair = c.get("/api/sessions/atco2_real").json()["pairs"][0]
     assert c.get(pair["instruction_audio"]).headers["content-type"] == "audio/wav"
     assert c.get("/api/radio/not-listed.wav").status_code == 404
+
+
+def test_case_recordings_are_used_when_present(client):
+    from clearguard import api
+
+    audio_dir = api.ROOT / "data" / "samples" / "sessions" / "uae_official_cases_audio"
+    rec = audio_dir / "1_controller.wav"
+    created = not rec.exists()
+    if created:
+        rec.write_bytes(b"RIFF0000WAVE")
+    try:
+        pair = client.get("/api/sessions/uae_official_cases").json()["pairs"][0]
+        assert pair["instruction_recording"].endswith("1_controller.wav")
+        assert client.get(pair["instruction_recording"]).status_code == 200
+        assert client.get("/api/case-audio/uae_official_cases/../../secret.wav").status_code == 404
+    finally:
+        if created:
+            rec.unlink()
