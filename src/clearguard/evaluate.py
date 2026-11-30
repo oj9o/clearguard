@@ -107,11 +107,11 @@ def render_markdown(report: dict) -> str:
         n = s[methods[0]]["n"]
         pos = s[methods[0]]["tp"] + s[methods[0]]["fn"]
         lines += [f"## {title}", "", f"{n} pairs, {pos} labelled mismatches.", "",
-                  "| Method | Mismatch recall | Alert precision | Missed (FN) | False alerts (FP) |",
-                  "|---|---|---|---|---|"]
+                  "| Method | Mismatch recall | Alert precision |",
+                  "|---|---|---|"]
         for m in methods:
             r = s[m]
-            lines.append(f"| {r['name']} | {_fmt(r['recall'])} | {_fmt(r['precision'])} | {r['fn']} | {r['fp']} |")
+            lines.append(f"| {r['name']} | {_fmt(r['recall'])} | {_fmt(r['precision'])} |")
         lines.append("")
     if "human_subset" in report:
         h = report["human_subset"]
@@ -124,14 +124,5 @@ def render_markdown(report: dict) -> str:
         for m in methods:
             r = h[m]
             lines.append(f"| {r['name']} | {_fmt(r['recall'])} | {_fmt(r['precision'])} | {r['n']} |")
-        lines.append("")
-    lines += ["## Appendix: confusion matrices on the test set (rows = true label)", ""]
-    for m, r in report["splits"]["test"].items():
-        if m.startswith("_"):
-            continue
-        lines += [f"**{r['name']}**", "", "| true \\ predicted | correct | incorrect_value | incomplete |",
-                  "|---|---|---|---|"]
-        for g, row in r["confusion"].items():
-            lines.append(f"| {g} | {row['correct']} | {row['incorrect_value']} | {row['incomplete']} |")
         lines.append("")
     return "\n".join(lines)
