@@ -1,17 +1,6 @@
 [
-  {
-    "id": "dubai_omdb_similar_callsigns",
-    "title": "Dubai International (OMDB) - peak arrivals, similar call signs",
-    "description": "Ten aircraft on Dubai frequencies using the published OMDB runways 30L/30R and frequencies (Dubai Director 127.9, Dubai Tower 118.75, Dubai Arrivals 124.9; UAE AIP). Emirates 512, Emirates 521, Sky Dubai 512 and Sky Dubai 521 share the frequency: the Gulf hub problem of similar call signs. Includes a pilot taking another aircraft's clearance, a runway side swap, a transposed squawk, a wrong flight level, a missing turn direction and a bare 'roger'."
-  },
-  {
-    "id": "dubai_approach",
-    "title": "Dubai Approach - evening arrivals",
-    "description": "Eight arrivals. Includes a wrong flight level, a misheard frequency, a similar call sign, a missing turn direction, a bare 'roger' and a runway side swap."
-  },
-  {
-    "id": "abu_dhabi_departures",
-    "title": "Abu Dhabi Tower - departures",
-    "description": "Six departures with grouped numbers ('three forty'). Includes a missing frequency, a swapped squawk code and a wrong turn direction."
-  }
+  {"id": "dubai_approach", "title": "Dubai Approach - evening arrivals",
+   "description": "Eight arrivals. Includes a wrong flight level, a misheard frequency, a similar call sign, a missing turn direction, a bare 'roger' and a runway side swap."},
+  {"id": "abu_dhabi_departures", "title": "Abu Dhabi Tower - departures",
+   "description": "Six departures with grouped numbers ('three forty'). Includes a missing frequency, a swapped squawk code and a wrong turn direction."}
 ]

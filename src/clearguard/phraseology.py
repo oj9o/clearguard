@@ -68,9 +68,6 @@ AIRLINES = {
     "gulf air": "GFA",
     "oman air": "OMA",
     "sky dubai": "FDB",
-    "skydubai": "FDB",
-    "arabia": "ABY",
-    "kuwaiti": "KAC",
     "shamrock": "EIN",
     "air india": "AIC",
     # common in the ATCO2 real-radio recordings (Prague, Brno, Sion)
