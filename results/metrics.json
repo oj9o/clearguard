@@ -1,0 +1,160 @@
+{
+  "created_at": "2026-11-29T18:39:53+00:00",
+  "data_manifest": {
+    "generator_version": "1.0",
+    "seed": 7102,
+    "files": {
+      "train.csv": {
+        "rows": 3000,
+        "labels": {
+          "incomplete": 750,
+          "correct": 1500,
+          "incorrect_value": 750
+        },
+        "sha256": "16f2305111dd671b5b362a0ffb5cbd97688cb722f44884bacb8e5f301e737480"
+      },
+      "val.csv": {
+        "rows": 600,
+        "labels": {
+          "correct": 300,
+          "incomplete": 150,
+          "incorrect_value": 150
+        },
+        "sha256": "9dd22a5b5218fcde644a345d0fafc110876f28cf9d9e8cedce536ebfa045cd7b"
+      },
+      "test.csv": {
+        "rows": 400,
+        "labels": {
+          "correct": 200,
+          "incomplete": 100,
+          "incorrect_value": 100
+        },
+        "sha256": "eaf758c42eb1cdcda29f3d1fe31e9eb766e36059dbb9f87388fc8d293569532d"
+      }
+    }
+  },
+  "targets": {
+    "recall": 0.9,
+    "precision": 0.85
+  },
+  "splits": {
+    "val": {
+      "rules": {
+        "name": "Deterministic rules",
+        "version": "rules-1.0",
+        "recall": 1.0,
+        "precision": 1.0,
+        "tp": 300,
+        "fn": 0,
+        "fp": 0,
+        "tn": 300,
+        "n": 600,
+        "confusion": {
+          "correct": {
+            "correct": 300,
+            "incorrect_value": 0,
+            "incomplete": 0
+          },
+          "incorrect_value": {
+            "correct": 0,
+            "incorrect_value": 150,
+            "incomplete": 0
+          },
+          "incomplete": {
+            "correct": 0,
+            "incorrect_value": 0,
+            "incomplete": 150
+          }
+        }
+      },
+      "tfidf_lr": {
+        "name": "TF-IDF + Logistic Regression",
+        "version": "tfidf-lr-C16-2ab1e92e",
+        "recall": 0.7533333333333333,
+        "precision": 0.6312849162011173,
+        "tp": 226,
+        "fn": 74,
+        "fp": 132,
+        "tn": 168,
+        "n": 600,
+        "confusion": {
+          "correct": {
+            "correct": 168,
+            "incorrect_value": 4,
+            "incomplete": 128
+          },
+          "incorrect_value": {
+            "correct": 63,
+            "incorrect_value": 6,
+            "incomplete": 81
+          },
+          "incomplete": {
+            "correct": 11,
+            "incorrect_value": 0,
+            "incomplete": 139
+          }
+        }
+      },
+      "_seconds_all_methods": 0.11
+    },
+    "test": {
+      "rules": {
+        "name": "Deterministic rules",
+        "version": "rules-1.0",
+        "recall": 0.835,
+        "precision": 0.8067632850241546,
+        "tp": 167,
+        "fn": 33,
+        "fp": 40,
+        "tn": 160,
+        "n": 400,
+        "confusion": {
+          "correct": {
+            "correct": 160,
+            "incorrect_value": 1,
+            "incomplete": 39
+          },
+          "incorrect_value": {
+            "correct": 15,
+            "incorrect_value": 77,
+            "incomplete": 8
+          },
+          "incomplete": {
+            "correct": 18,
+            "incorrect_value": 0,
+            "incomplete": 82
+          }
+        }
+      },
+      "tfidf_lr": {
+        "name": "TF-IDF + Logistic Regression",
+        "version": "tfidf-lr-C16-2ab1e92e",
+        "recall": 0.77,
+        "precision": 0.5539568345323741,
+        "tp": 154,
+        "fn": 46,
+        "fp": 124,
+        "tn": 76,
+        "n": 400,
+        "confusion": {
+          "correct": {
+            "correct": 76,
+            "incorrect_value": 5,
+            "incomplete": 119
+          },
+          "incorrect_value": {
+            "correct": 42,
+            "incorrect_value": 7,
+            "incomplete": 51
+          },
+          "incomplete": {
+            "correct": 4,
+            "incorrect_value": 0,
+            "incomplete": 96
+          }
+        }
+      },
+      "_seconds_all_methods": 0.07
+    }
+  }
+}

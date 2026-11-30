@@ -1,0 +1,184 @@
+# ClearGuard
+
+Readback verification for simulated air traffic control (ATC) scenarios.
+ClearGuard compares a controller instruction with the pilot's readback, flags
+wrong or missing values (call sign, altitude, heading and turn direction, speed,
+frequency, runway, squawk), shows the evidence, and stores every check and
+reviewer decision in an audit trail.
+
+> Research demonstrator for a university course (MAAI 7102, MBZUAI). It uses
+> generated data only and is **not** for live operations, controller assessment
+> or approved training.
+
+**Team:** Mouza Aldarmaki (individual project). Design, implementation, data
+generator, evaluation, report and demo by Mouza Aldarmaki. The three-annotator
+label check was done by Mouza Aldarmaki and two volunteer annotators (named in
+the report).
+
+## What it does
+
+```
+instruction + readback
+      │
+      ▼
+normalise ("two seven zero" / "two seventy" / "270" → 270)
+      │
+      ▼
+extract values (call sign UAE412, altitude FL270, heading 090, ...)
+      │
+      ▼
+classify: correct · incorrect_value · incomplete      ← rules, TF-IDF+LR, or DistilBERT+rules
+      │
+      ▼
+web page: label, evidence table, reviewer confirm/correct  →  SQLite audit trail
+```
+
+## Requirements
+
+| | |
+|---|---|
+| Tested on | Ubuntu 22.04, Python 3.13 (development and tests); see "Tested runs" below for macOS |
+| Python | 3.10 or newer |
+| Package manager | [uv](https://docs.astral.sh/uv/) (recommended) or pip |
+| Hardware | Any laptop. Rules and TF-IDF need no GPU (training < 10 s). DistilBERT (optional) runs on CPU, Apple-silicon GPU (MPS) or CUDA |
+| Data | Included: generated data in `data/generated/` (no download, no licence restrictions) |
+| External services / paid APIs | None. Everything runs locally; no API keys |
+| Internet | Only for installing packages, and for downloading `distilbert-base-uncased` from Hugging Face if you use the optional DistilBERT model |
+
+## Install
+
+```bash
+git clone <repository-url> clearguard
+cd clearguard
+uv sync                      # creates .venv and installs ClearGuard with test tools
+```
+
+Without uv:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e . pytest httpx
+# then run the commands below without "uv run"
+```
+
+Optional DistilBERT model:
+
+```bash
+uv sync --extra bert
+```
+
+## Run the app
+
+```bash
+uv run clearguard train      # trains TF-IDF + LR (a few seconds); the rules need no training
+uv run clearguard serve      # then open http://127.0.0.1:8000
+```
+
+In the browser: choose an example (or type a pair), pick a method, press
+**Check readback**, read the evidence table, then confirm or correct the label
+under **Reviewer decision**. The **Audit trail** lists open alerts, all checks
+and reviewed checks. The interactive API documentation is at
+http://127.0.0.1:8000/docs.
+
+Replay a turn-labelled session (pairs controller and pilot turns by call sign,
+then stores the checks in the audit trail):
+
+```bash
+uv run clearguard replay data/samples/replay_session.csv
+```
+
+Check one pair from the terminal:
+
+```bash
+uv run clearguard check "Emirates four one two, climb flight level two seven zero" \
+                        "Climb flight level three seven zero, Emirates four one two"
+```
+
+## Configuration
+
+No configuration is needed. To change where files go, copy `.env.example` and
+set the variables in your shell:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CLEARGUARD_DB` | `var/clearguard.sqlite` | audit-trail database (created automatically, not committed) |
+| `CLEARGUARD_MODEL_DIR` | `models` | trained model files |
+
+## Reproduce the results
+
+```bash
+uv run clearguard generate   # optional: recreates data/generated/ byte for byte (seed 7102)
+uv run clearguard train      # TF-IDF + LR; C chosen on the validation split
+uv run clearguard train --bert --epochs 2   # optional DistilBERT (needs the bert extra)
+uv run clearguard evaluate   # writes results/RESULTS.md, results/metrics.json, results/test_predictions.csv
+```
+
+The test split is only used by `evaluate`; all choices (TF-IDF regularisation,
+DistilBERT epoch) are made on the validation split during `train`.
+
+Reported metrics: **mismatch recall** (share of labelled incorrect/incomplete
+readbacks that raised an alert; target ≥ 90%) and **alert precision** (share of
+alerts that were real mismatches; target ≥ 85%).
+
+### Human label check (three annotators)
+
+```bash
+uv run clearguard annotation-sheets   # writes annotation/sheets/*.xlsx (150 blind test pairs)
+# each annotator fills the "label" column of their own workbook, following docs/ANNOTATION_GUIDE.md
+# save the three completed workbooks in annotation/completed/ with the same file names
+uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, majority labels
+uv run clearguard evaluate            # adds scores against the majority labels
+```
+
+## Tests
+
+```bash
+uv run pytest -q
+```
+
+59 tests: number normalisation, value extraction, rule decisions, generator
+reproducibility and leakage checks (no template, airline or pair shared
+between splits; frozen files match their hashes), metrics and kappa, the API
+contract (validation errors, 404/409, idempotent review, nothing stored on
+failure), annotation workbooks, and an end-to-end replay (pair → alert →
+correction → audit trail survives a restart). GitHub Actions runs the tests on
+every push (`.github/workflows/tests.yml`).
+
+## Project structure
+
+```
+src/clearguard/
+  normalize.py     spoken numbers and abbreviations → canonical text
+  extract.py       call sign, altitude, heading, direction, speed, frequency, runway, squawk
+  rules.py         deterministic comparison and evidence
+  generator.py     synthetic pairs, split-specific templates and airlines
+  models.py        TF-IDF + Logistic Regression; rule-verification (hybrid) step
+  bert.py          optional DistilBERT fine-tuning and inference
+  service.py       one entry point used by the app and the CLI
+  db.py            SQLite audit trail (checks, reviews)
+  api.py           FastAPI service and browser page
+  pairing.py       controller/pilot turn pairing for replays
+  annotation.py    blind labelling workbooks, Fleiss/Cohen kappa
+  evaluate.py      final comparison, results files
+  cli.py           `clearguard` command
+  static/          web page (HTML, CSS, JavaScript)
+data/generated/    frozen train/val/test CSVs + MANIFEST.json (hashes)
+data/samples/      demo pairs and a turn-labelled replay
+annotation/        key, blank workbooks, agreement results
+docs/              DATA.md (how data is made), ANNOTATION_GUIDE.md
+results/           RESULTS.md, metrics.json, test_predictions.csv
+tests/             pytest suite
+```
+
+## Tested runs
+
+| Date | System | Python | What was run |
+|---|---|---|---|
+| 29 Nov 2026 | Ubuntu 22.04 (x86-64) | 3.13 | full test suite, generate, train, evaluate, serve |
+
+## References
+
+FAA Order JO 7110.65 (Air Traffic Control) and the FAA Pilot/Controller
+Glossary define the readback rules used in the annotation guide; ICAO Doc 9432
+(Manual of Radiotelephony) is a supporting reference. DistilBERT:
+`distilbert-base-uncased` (Apache-2.0) from Hugging Face.

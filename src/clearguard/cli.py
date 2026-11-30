@@ -1,0 +1,155 @@
+"""Command line: `clearguard <command>`. Run `clearguard --help` for the list."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data" / "generated"
+MODELS = ROOT / "models"
+RESULTS = ROOT / "results"
+ANNOTATION = ROOT / "annotation"
+
+
+def cmd_generate(args):
+    from .generator import generate_all
+
+    manifest = generate_all(Path(args.out), seed=args.seed)
+    print(json.dumps(manifest, indent=2))
+
+
+def cmd_train(args):
+    from .generator import read_csv
+    from .models import tune_tfidf
+
+    train, val = read_csv(Path(args.data) / "train.csv"), read_csv(Path(args.data) / "val.csv")
+    model, scores = tune_tfidf(train, val)
+    model.save(Path(args.models) / "tfidf_lr.joblib")
+    print("TF-IDF + LR, validation scores per C:")
+    for C, s in scores.items():
+        print(f"  C={C:<5} recall {s['recall']:.3f} precision {s['precision']:.3f} f1 {s['f1']:.3f}")
+    print(f"Saved {model.version} (chosen on validation F1)")
+    if args.bert:
+        from . import bert
+
+        meta = bert.train(train, val, Path(args.models) / "distilbert", epochs=args.epochs)
+        print(f"Saved {meta['version']} on {meta['device']}")
+
+
+def cmd_evaluate(args):
+    from .evaluate import evaluate
+
+    evaluate(Path(args.data), Path(args.models), Path(args.results), Path(args.annotation))
+    print((Path(args.results) / "RESULTS.md").read_text())
+
+
+def cmd_sheets(args):
+    from .annotation import make_sheets
+    from .generator import read_csv
+
+    paths = make_sheets(read_csv(Path(args.data) / "test.csv"), Path(args.annotation), n=args.n)
+    for p in paths:
+        print("Wrote", p)
+
+
+def cmd_agreement(args):
+    from .annotation import agreement
+
+    print(json.dumps(agreement(Path(args.annotation)), indent=2))
+
+
+def cmd_check(args):
+    from .service import Checker
+
+    result, version = Checker(Path(args.models)).check(args.instruction, args.readback, args.method)
+    print(json.dumps({"model_version": version, **result.to_dict()}, indent=2))
+
+
+def cmd_replay(args):
+    import os
+
+    from .db import AuditStore
+    from .pairing import pair_turns, read_replay
+    from .service import Checker
+
+    checker = Checker(Path(args.models))
+    store = AuditStore(args.db or os.environ.get("CLEARGUARD_DB", str(ROOT / "var" / "clearguard.sqlite")))
+    for p in pair_turns(read_replay(Path(args.file))):
+        if p.readback_turn is None:
+            print(f"turn {p.instruction_turn}: no readback found -> kept as unresolved, not checked")
+            continue
+        result, version = checker.check(p.instruction, p.readback, args.method)
+        data = result.to_dict()
+        if not p.callsign_matched:
+            data["reason"] = "Pairing uncertain (call sign not matched). " + data["reason"]
+        check_id = store.add_check(p.instruction, p.readback, args.method, version, data)
+        print(f"turns {p.instruction_turn}->{p.readback_turn}: {data['label']:<15} #{check_id}  {data['reason']}")
+
+
+def cmd_serve(args):
+    import uvicorn
+
+    print(f"ClearGuard is running: open http://{args.host}:{args.port} in your browser (Ctrl+C to stop)")
+    uvicorn.run("clearguard.api:create_app", factory=True, host=args.host, port=args.port)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="clearguard", description=__doc__)
+    sub = p.add_subparsers(dest="command", required=True)
+
+    g = sub.add_parser("generate", help="create the synthetic train/val/test data")
+    g.add_argument("--out", default=str(DATA))
+    g.add_argument("--seed", type=int, default=7102)
+    g.set_defaults(func=cmd_generate)
+
+    t = sub.add_parser("train", help="train TF-IDF + LR (and optionally DistilBERT)")
+    t.add_argument("--data", default=str(DATA))
+    t.add_argument("--models", default=str(MODELS))
+    t.add_argument("--bert", action="store_true", help="also fine-tune DistilBERT (needs the bert extra)")
+    t.add_argument("--epochs", type=int, default=2)
+    t.set_defaults(func=cmd_train)
+
+    e = sub.add_parser("evaluate", help="score all available methods on val and the frozen test set")
+    e.add_argument("--data", default=str(DATA))
+    e.add_argument("--models", default=str(MODELS))
+    e.add_argument("--results", default=str(RESULTS))
+    e.add_argument("--annotation", default=str(ANNOTATION))
+    e.set_defaults(func=cmd_evaluate)
+
+    s = sub.add_parser("annotation-sheets", help="write the three blind labelling workbooks")
+    s.add_argument("--data", default=str(DATA))
+    s.add_argument("--annotation", default=str(ANNOTATION))
+    s.add_argument("--n", type=int, default=150)
+    s.set_defaults(func=cmd_sheets)
+
+    a = sub.add_parser("agreement", help="Fleiss/Cohen kappa from the completed workbooks")
+    a.add_argument("--annotation", default=str(ANNOTATION))
+    a.set_defaults(func=cmd_agreement)
+
+    c = sub.add_parser("check", help="check one pair from the command line")
+    c.add_argument("instruction")
+    c.add_argument("readback")
+    c.add_argument("--method", default="rules", choices=["rules", "tfidf_lr", "distilbert_rules"])
+    c.add_argument("--models", default=str(MODELS))
+    c.set_defaults(func=cmd_check)
+
+    r = sub.add_parser("replay", help="pair and check a turn-labelled replay CSV; results go to the audit trail")
+    r.add_argument("file")
+    r.add_argument("--method", default="rules", choices=["rules", "tfidf_lr", "distilbert_rules"])
+    r.add_argument("--models", default=str(MODELS))
+    r.add_argument("--db", default=None)
+    r.set_defaults(func=cmd_replay)
+
+    v = sub.add_parser("serve", help="start the web app")
+    v.add_argument("--host", default="127.0.0.1")
+    v.add_argument("--port", type=int, default=8000)
+    v.set_defaults(func=cmd_serve)
+
+    args = p.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
