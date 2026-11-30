@@ -143,6 +143,9 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
                     found = [f for f in found if f.suffix.lower() in AUDIO_TYPES]
                     if found:
                         pair[f"{side}_recording"] = f"/api/case-audio/{session_id}/{found[0].name}"
+                note = audio_dir / "NOTE.txt"
+                pair["recording_note"] = (note.read_text().strip() if note.exists()
+                                          else "voices: human re-enactment by volunteers (words from the report)")
             return {**meta, "turns": [], "pairs": pairs}
         if session_id == "atco2_real":
             pairs = [{"instruction": p["instruction"], "readback": p["readback"],

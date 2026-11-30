@@ -425,7 +425,7 @@ async function playSession() {
         if (pair.instruction_recording || pair.readback_recording) {
           const note = document.createElement("div");
           note.className = "reference";
-          text(note, "voices: human re-enactment by volunteers (words from the report)");
+          text(note, pair.recording_note || "voices: human re-enactment by volunteers (words from the report)");
           p.appendChild(note);
         }
       }
