@@ -308,3 +308,16 @@ body {
 .ext:hover { background: rgba(76,195,255,.1); }
 .feed-note { flex: 1 1 260px; font-size: 10.5px; color: #5d7088; line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .feed.live .onair { animation: none; } }
+/* radar above, aircraft card below in a compact row: the radar keeps the full column width */
+.scope-grid { grid-template-columns: 1fr; }
+.acft-card { display: grid; grid-template-columns: 120px 1fr; column-gap: 14px; row-gap: 2px; align-items: center;
+  grid-template-areas: "stage cs" "stage op" "stage vals" "stage status" "note note"; }
+.acft-stage { grid-area: stage; height: 104px; }
+.acft-cs { grid-area: cs; text-align: left; margin: 0; }
+.acft-op { grid-area: op; text-align: left; margin: 0 0 4px; }
+.acft-vals { grid-area: vals; }
+.acft-status { grid-area: status; text-align: left; margin-top: 4px; }
+.acft-note { grid-area: note; }
+.feed-body { grid-template-columns: 1fr; }
+#vu { height: 38px; }
+#scope { height: 380px; }
