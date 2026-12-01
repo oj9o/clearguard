@@ -118,11 +118,13 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         path = sessions_dir / "index.json"
         index = json.loads(path.read_text()) if path.exists() else []
         if radio_pairs(1):
-            index.append({"id": "atco2_real", "kind": "audio",
+            index.insert(0, {"id": "atco2_real", "kind": "audio",
                           "title": "REAL RADIO - Prague / Brno / Sion (ATCO2 recordings)",
-                          "description": "Real controller and pilot transmissions from European towers (ATCO2 free "
-                                         "test hour). You hear the original audio; Whisper transcribes it and "
-                                         "ClearGuard checks the exchange. Speaker roles follow the recording order."})
+                          "description": "SOURCE: real. Original controller and pilot recordings from European airports with "
+                                         "human transcripts (ATCO2 test set 1h, Zuluaga-Gomez et al. 2022, arXiv:2211.04054). "
+                                         "Not used for training; used only as an outside test. You hear the original audio; "
+                                         "the text shown is the human transcript. No public Gulf ATC recordings exist, "
+                                         "so these are European."})
         return index
 
     @app.get("/api/sessions")

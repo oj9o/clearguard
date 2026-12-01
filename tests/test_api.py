@@ -123,7 +123,7 @@ def test_case_recordings_are_used_when_present(client):
         rec.write_bytes(b"RIFF0000WAVE")
     try:
         pair = client.get("/api/sessions/uae_official_cases").json()["pairs"][0]
-        assert pair["instruction_recording"].endswith("1_controller.wav")
+        assert "/1_controller." in pair["instruction_recording"]
         assert client.get(pair["instruction_recording"]).status_code == 200
         assert client.get("/api/case-audio/uae_official_cases/../../secret.wav").status_code == 404
     finally:

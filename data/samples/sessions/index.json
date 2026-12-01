@@ -2,17 +2,17 @@
   {
     "id": "uae_official_cases",
     "kind": "text_cases",
-    "title": "REAL UAE CASES - official GCAA accident and incident reports",
-    "description": "Three real exchanges from Dubai and Abu Dhabi published by the UAE Air Accident Investigation Sector. Words are taken from the reports (the source is shown under each case); the voice is synthesised because the reports publish text, not audio."
+    "title": "REAL UAE CASES - words from official GCAA reports (synthetic voice)",
+    "description": "SOURCE: real. Three exchanges from Dubai and Abu Dhabi published by the UAE Air Accident Investigation Sector (reports AIFN/0008/2016, AIFN/0007/2020, AIFN/0001/2022; the source is shown under each case). VOICE: not real. The reports publish text, not audio, so the lines are read by a computer voice."
   },
   {
     "id": "dubai_approach",
-    "title": "Dubai Approach - evening arrivals",
-    "description": "Eight arrivals. Includes a wrong flight level, a misheard frequency, a similar call sign, a missing turn direction, a bare 'roger' and a runway side swap."
+    "title": "SIMULATED - Dubai Approach, evening arrivals",
+    "description": "SOURCE: not real. Scripted by the author for this demo with standard ICAO phraseology; call signs and values are invented. Not used for training or testing. Eight arrivals with a wrong flight level, a misheard frequency, a similar call sign, a missing turn direction, a bare 'roger' and a runway side swap."
   },
   {
     "id": "abu_dhabi_departures",
-    "title": "Abu Dhabi Tower - departures",
-    "description": "Six departures with grouped numbers ('three forty'). Includes a missing frequency, a swapped squawk code and a wrong turn direction."
+    "title": "SIMULATED - Abu Dhabi Tower, departures",
+    "description": "SOURCE: not real. Scripted by the author for this demo; call signs and values are invented. Not used for training or testing. Six departures with grouped numbers ('three forty'), a missing frequency, a swapped squawk code and a wrong turn direction."
   }
 ]

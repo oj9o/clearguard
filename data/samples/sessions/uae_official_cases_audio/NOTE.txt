@@ -1,0 +1,1 @@
+voices: synthetic (macOS: Daniel / Rishi); words from the official report
