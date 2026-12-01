@@ -259,3 +259,12 @@ body {
 .accents { border-color: rgba(53,208,127,.35); background: linear-gradient(180deg, rgba(53,208,127,.06), #0e141b); }
 .accents h2 { color: var(--green); }
 @media (prefers-reduced-motion: reduce) { .radio-log li.verdict.incorrect_value { animation: none; } }
+/* the accents table has long text in every column: let it wrap, give fair widths */
+.accents table { table-layout: fixed; }
+.accents td:nth-child(2) { white-space: normal; font-weight: 400; }
+.accents th:nth-child(1), .accents td:nth-child(1) { width: 28%; }
+.accents th:nth-child(2), .accents td:nth-child(2) { width: 37%; }
+.accents th:nth-child(3), .accents td:nth-child(3) { width: 35%; }
+.sources table { table-layout: fixed; }
+.sources:not(.accents) th:nth-child(2), .sources:not(.accents) td:nth-child(2) { width: 120px; white-space: normal; }
+.sources td { overflow-wrap: anywhere; }
