@@ -405,7 +405,7 @@ function scopeReset() { scope.blips = []; scope.active = null; }
 function scopeAdd(index, pair) {
   const words = (pair.instruction || "").split(/[ ,]+/).slice(0, 3).join(" ");
   const b = { a: index * 2.39996 + 0.7, r: 0.38 + ((index * 0.29) % 0.5), label: "pending",
-              tag: words.toUpperCase() || `ACFT ${index + 1}`, detail: "", check: null, flash: 0 };
+              tag: callsignFromSpeech(pair.instruction) || words.toUpperCase() || `ACFT ${index + 1}`, detail: "", check: null, flash: 0 };
   scope.blips.push(b); scope.active = b; showAircraft(b); return b;
 }
 function scopeUpdate(b, check) {
@@ -485,6 +485,23 @@ function scopeInit() {
   requestAnimationFrame(scopeDraw);
 }
 
+
+
+const TELEPHONY = {"emirates": "UAE", "etihad": "ETD", "speedbird": "BAW", "lufthansa": "DLH", "delta": "DAL", "united": "UAL", "qatari": "QTR", "saudia": "SVA", "turkish": "THY", "gulf air": "GFA", "oman air": "OMA", "sky dubai": "FDB", "shamrock": "EIN", "air india": "AIC", "ryan air": "RYR", "ryanair": "RYR", "easy": "EZY", "wizz air": "WZZ", "swiss": "SWR", "air france": "AFR", "klm": "KLM", "austrian": "AUA", "eurowings": "EWG", "csa": "CSA", "time air": "TMA"};
+const DIGITS = { zero: "0", oh: "0", one: "1", two: "2", three: "3", tree: "3", four: "4", five: "5", fife: "5",
+  six: "6", seven: "7", eight: "8", nine: "9", niner: "9" };
+function callsignFromSpeech(sentence) {
+  const t = (sentence || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ");
+  for (const [name, code] of Object.entries(TELEPHONY).sort((a, b) => b[0].length - a[0].length)) {
+    const i = t.indexOf(name + " "); if (i < 0) continue;
+    let rest = "", out = "";
+    for (const w of t.slice(i + name.length + 1).split(" ")) {
+      if (DIGITS[w]) out += DIGITS[w]; else if (/^\d+$/.test(w)) out += w; else break;
+    }
+    if (out) return code + out;
+  }
+  return null;
+}
 
 // ---- Aircraft card: operator inferred from the spoken call sign ----
 const OPERATORS = { UAE: ["Emirates", "UAE"], ETD: ["Etihad Airways", "UAE"], FDB: ["flydubai", "UAE"],
