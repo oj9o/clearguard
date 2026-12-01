@@ -386,6 +386,104 @@ async function realTransmission(cls, who, url, reference) {
   return heard;
 }
 
+
+// ---- Radar scope: one blip per aircraft, coloured by the check result ----
+const scope = { blips: [], active: null, angle: 0, canvas: null, ctx: null, w: 0, h: 0 };
+const SCOPE_COLORS = { correct: "#35d07f", incomplete: "#ffb020", incorrect_value: "#ff5a4f", pending: "#8fb8d8" };
+const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const SHORT = { "Call sign": "CS", "Altitude / flight level": "ALT", "Heading": "HDG", "Turn direction": "TURN",
+  "Speed": "SPD", "Frequency": "FREQ", "Runway": "RWY", "Squawk code": "SQK" };
+
+function scopeSize() {
+  const c = scope.canvas; if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  scope.w = c.clientWidth; scope.h = c.clientHeight;
+  c.width = scope.w * dpr; c.height = scope.h * dpr;
+  scope.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function scopeReset() { scope.blips = []; scope.active = null; }
+function scopeAdd(index, pair) {
+  const words = (pair.instruction || "").split(/[ ,]+/).slice(0, 3).join(" ");
+  const b = { a: index * 2.39996 + 0.7, r: 0.38 + ((index * 0.29) % 0.5), label: "pending",
+              tag: words.toUpperCase() || `ACFT ${index + 1}`, detail: "", check: null, flash: 0 };
+  scope.blips.push(b); scope.active = b; return b;
+}
+function scopeUpdate(b, check) {
+  b.label = check.label; b.check = check; b.flash = performance.now();
+  const cs = check.evidence.find((e) => e.slot === "callsign" || e.label === "Call sign");
+  if (cs && cs.instruction) b.tag = String(cs.instruction).toUpperCase();
+  const bad = check.evidence.find((e) => e.status === "mismatch") || check.evidence.find((e) => e.status === "missing");
+  b.detail = !bad ? "" : bad.status === "mismatch"
+    ? `${SHORT[bad.label] || bad.label} ${bad.instruction}≠${bad.readback}` : `${SHORT[bad.label] || bad.label} MISSING`;
+  if (scope.active === b) scope.active = null;
+}
+function blipXY(b) {
+  const cx = scope.w / 2, cy = scope.h / 2, R = Math.min(scope.w, scope.h) / 2 - 18;
+  return [cx + Math.cos(b.a) * b.r * R, cy + Math.sin(b.a) * b.r * R];
+}
+function scopeDraw(now) {
+  const g = scope.ctx; if (!g || !scope.w) { requestAnimationFrame(scopeDraw); return; }
+  const w = scope.w, h = scope.h, cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 18;
+  g.clearRect(0, 0, w, h);
+  const bg = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+  bg.addColorStop(0, "#0b2233"); bg.addColorStop(1, "#050b14");
+  g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "rgba(76,195,255,.18)"; g.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) { g.beginPath(); g.arc(cx, cy, (R * i) / 4, 0, Math.PI * 2); g.stroke(); }
+  g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
+  g.fillStyle = "rgba(125,143,168,.8)"; g.font = "10px ui-monospace, Menlo, monospace"; g.textAlign = "center";
+  [["N", 0, -1], ["E", 1, 0], ["S", 0, 1], ["W", -1, 0]].forEach(([t, x, y]) => g.fillText(t, cx + x * (R + 10), cy + y * (R + 10) + 3));
+  // sweep
+  if (!reduceMotion) scope.angle = (now / 1000) * 1.6;
+  const sweep = g.createConicGradient ? g.createConicGradient(scope.angle - 0.9, cx, cy) : null;
+  if (sweep) {
+    sweep.addColorStop(0, "rgba(76,195,255,0)"); sweep.addColorStop(0.14, "rgba(76,195,255,.28)");
+    sweep.addColorStop(0.1433, "rgba(76,195,255,0)"); sweep.addColorStop(1, "rgba(76,195,255,0)");
+    g.fillStyle = sweep; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+  }
+  // blips
+  g.textAlign = "left";
+  for (const b of scope.blips) {
+    const [x, y] = blipXY(b), col = SCOPE_COLORS[b.label] || SCOPE_COLORS.pending;
+    const age = (now - b.flash) / 1000;
+    if (b.flash && b.label !== "correct" && age < 2.4) {
+      g.strokeStyle = col; g.globalAlpha = 1 - age / 2.4; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, 6 + age * 22, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    }
+    if (scope.active === b) {
+      g.strokeStyle = "#ffffff"; g.lineWidth = 1.5; g.globalAlpha = 0.5 + 0.5 * Math.sin(now / 180);
+      g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    }
+    g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = col;
+    g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+    g.strokeStyle = col; g.globalAlpha = 0.6; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x + 5, y - 5); g.lineTo(x + 16, y - 14); g.stroke(); g.globalAlpha = 1;
+    g.font = "bold 10.5px ui-monospace, Menlo, monospace"; g.fillStyle = "#e6f1fb";
+    g.fillText(b.tag.slice(0, 18), x + 18, y - 15);
+    if (b.detail) { g.font = "10px ui-monospace, Menlo, monospace"; g.fillStyle = col; g.fillText(b.detail, x + 18, y - 3); }
+  }
+  // sector status
+  const n = (l) => scope.blips.filter((b) => b.label === l).length;
+  g.font = "10px ui-monospace, Menlo, monospace"; g.fillStyle = "rgba(213,225,239,.75)";
+  g.fillText(`TRAFFIC ${scope.blips.length}`, 10, 16);
+  g.fillStyle = SCOPE_COLORS.incorrect_value; g.fillText(`WRONG ${n("incorrect_value")}`, 10, 30);
+  g.fillStyle = SCOPE_COLORS.incomplete; g.fillText(`INCOMPLETE ${n("incomplete")}`, 10, 44);
+  g.fillStyle = SCOPE_COLORS.correct; g.fillText(`CORRECT ${n("correct")}`, 10, 58);
+  requestAnimationFrame(scopeDraw);
+}
+function scopeInit() {
+  scope.canvas = $("scope"); if (!scope.canvas) return;
+  scope.ctx = scope.canvas.getContext("2d"); scopeSize();
+  window.addEventListener("resize", scopeSize);
+  scope.canvas.addEventListener("click", (ev) => {
+    const rect = scope.canvas.getBoundingClientRect(), mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+    let best = null, bestD = 18;
+    for (const b of scope.blips) { const [x, y] = blipXY(b), d = Math.hypot(x - mx, y - my); if (b.check && d < bestD) { best = b; bestD = d; } }
+    if (best) showResult(best.check);
+  });
+  requestAnimationFrame(scopeDraw);
+}
+
 async function playSession() {
   if (playing) { // stop
     playing = false;
@@ -399,13 +497,15 @@ async function playSession() {
   text(btn, "■ STOP");
   text($("session-summary"), "");
   $("radio-log").innerHTML = "";
+  scopeReset();
   const counts = { checked: 0, alerts: 0 };
   try {
     const session = await api(`/api/sessions/${$("session").value}`);
     logLine("hint", "", `${session.title} · ${session.pairs.length} exchanges`);
     const real = session.kind === "audio";
-    for (const pair of session.pairs) {
+    for (const [index, pair] of session.pairs.entries()) {
       if (!playing) break;
+      const blip = scopeAdd(index, pair);
       let instruction = pair.instruction, readback = pair.readback;
       if (real) {
         instruction = await realTransmission("ctrl", "CTRL", pair.instruction_audio, pair.instruction);
@@ -435,6 +535,7 @@ async function playSession() {
         method: "POST",
         body: JSON.stringify({ instruction, readback, method: $("live-method").value }),
       });
+      scopeUpdate(blip, check);
       verdict.className = `verdict ${check.label}`;
       verdict.innerHTML = "";
       text(verdict, verdictText(check));
@@ -468,6 +569,7 @@ async function playSession() {
 $("play-btn").addEventListener("click", playSession);
 window.speechSynthesis?.getVoices(); // starts loading the voice list early
 
+scopeInit();
 tickClock();
 setInterval(tickClock, 1000);
 Promise.all([loadMethods(), loadExamples(), loadSessions(), loadStats(), loadHistory()]).catch((err) =>

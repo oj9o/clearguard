@@ -74,6 +74,10 @@
           <label class="toggle"><input type="checkbox" id="speak" checked> Speak transmissions</label>
           <label class="toggle"><input type="checkbox" id="fast"> Fast</label>
         </div>
+        <div class="scope-wrap">
+          <canvas id="scope" aria-label="Radar view: one blip per aircraft, coloured by the readback check. Click a blip to see its evidence."></canvas>
+          <div class="scope-legend"><span class="k ok">● correct</span><span class="k inc">● incomplete</span><span class="k bad">● incorrect value</span><span class="k on">◯ on frequency</span><span class="hint">click a blip for evidence</span></div>
+        </div>
         <ol class="radio-log" id="radio-log" aria-live="polite">
           <li class="hint">Press PLAY: each controller instruction and pilot readback is played and checked automatically. Click an alert to see its evidence.</li>
         </ol>
