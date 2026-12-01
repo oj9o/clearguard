@@ -1,0 +1,26 @@
+{
+  "exchanges": 476,
+  "source": "UWB-ATCC test split, human transcripts",
+  "alert_share": {
+    "rules": 0.548,
+    "tfidf_lr": 0.945,
+    "distilbert_rules": 0.901
+  },
+  "labels": {
+    "rules": {
+      "incomplete": 205,
+      "incorrect_value": 56,
+      "correct": 215
+    },
+    "tfidf_lr": {
+      "incomplete": 421,
+      "correct": 26,
+      "incorrect_value": 29
+    },
+    "distilbert_rules": {
+      "incomplete": 321,
+      "incorrect_value": 108,
+      "correct": 47
+    }
+  }
+}
