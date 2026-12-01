@@ -73,6 +73,10 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
     atco2_dir = Path(os.environ.get("CLEARGUARD_ATCO2_DIR", str(ROOT / "data" / "atco2")))
     if not (atco2_dir / "pairs.csv").exists():
         atco2_dir = ROOT / "data" / "samples" / "atco2_demo"
+    uwb_dir = ROOT / "data" / "uwb"
+    if not (uwb_dir / "pairs.csv").exists():
+        uwb_dir = ROOT / "data" / "samples" / "uwb_demo"
+    radio_dirs = {"atco2_real": atco2_dir, "uwb_real": uwb_dir}
 
     app = FastAPI(title="ClearGuard", version=__version__,
                   description="Readback verification for simulated ATC scenarios (research demonstrator).")
@@ -111,9 +115,9 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         with path.open(newline="", encoding="utf-8") as f:
             return list(csv.DictReader(f))
 
-    def radio_pairs(limit: int = 12) -> list[dict]:
+    def radio_pairs(limit: int = 12, source: str = "atco2_real") -> list[dict]:
         # Exchanges with the most instruction values first: they show the checks best.
-        pairs = atco2.load_pairs(atco2_dir)
+        pairs = atco2.load_pairs(radio_dirs[source])
         pairs.sort(key=lambda p: (-len(p["instruction_values"].split()), p["pair_id"]))
         return pairs[:limit]
 
@@ -128,6 +132,13 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
                                          "Not used for training; used only as an outside test. You hear the original audio; "
                                          "the text shown is the human transcript. No public Gulf ATC recordings exist, "
                                          "so these are European."})
+        if radio_pairs(1, "uwb_real"):
+            index.insert(1, {"id": "uwb_real", "kind": "audio",
+                          "title": "REAL RECORDED RADIO - Prague (UWB-ATCC, speaker roles labelled)",
+                          "description": "SOURCE: real. Recorded controller and pilot radio from Czech airspace, transcribed "
+                                         "by hand with every segment labelled controller or pilot (UWB-ATCC corpus, University "
+                                         "of West Bohemia, CC BY-NC-SA 4.0). Not used for training; used only as an outside "
+                                         "test. You hear the original audio; the text shown is the human transcript."})
         return index
 
     @app.get("/api/sessions")
@@ -152,10 +163,10 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
                 pair["recording_note"] = (note.read_text().strip() if note.exists()
                                           else "voices: human re-enactment by volunteers (words from the report)")
             return {**meta, "turns": [], "pairs": pairs}
-        if session_id == "atco2_real":
+        if session_id in radio_dirs:
             pairs = [{"instruction": p["instruction"], "readback": p["readback"],
                       "instruction_audio": f"/api/radio/{p['instruction_id']}.wav",
-                      "readback_audio": f"/api/radio/{p['readback_id']}.wav"} for p in radio_pairs()]
+                      "readback_audio": f"/api/radio/{p['readback_id']}.wav"} for p in radio_pairs(12, session_id)]
             return {**meta, "turns": [], "pairs": pairs}
         turns = read_replay(sessions_dir / f"{session_id}.csv")
         pairs = [p.__dict__ for p in pair_turns(turns)]
@@ -172,11 +183,12 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
 
     @app.get("/api/radio/{segment_id}.wav")
     def radio_audio(segment_id: str):
-        allowed = {p[k] for p in atco2.load_pairs(atco2_dir) for k in ("instruction_id", "readback_id")}
-        path = atco2_dir / "wav" / f"{segment_id}.wav"
-        if segment_id not in allowed or not path.exists():
-            raise HTTPException(status_code=404, detail="Audio segment not found")
-        return Response(path.read_bytes(), media_type="audio/wav")
+        for folder in radio_dirs.values():
+            allowed = {p[k] for p in atco2.load_pairs(folder) for k in ("instruction_id", "readback_id")}
+            path = folder / "wav" / f"{segment_id}.wav"
+            if segment_id in allowed and path.exists():
+                return Response(path.read_bytes(), media_type="audio/wav")
+        raise HTTPException(status_code=404, detail="Audio segment not found")
 
     @app.post("/api/checks", status_code=201)
     def create_check(req: CheckRequest):

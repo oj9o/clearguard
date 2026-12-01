@@ -384,11 +384,15 @@ function feedSay(who, sentence) { text($("feed-who"), who); text($("feed-text"),
 async function startFeed() {
   if (playing) { feedMode = false; playSession(); return; }
   const sel = $("session");
-  if (![...sel.options].some((o) => o.value === "atco2_real")) { feedSay("", "Real recordings are not installed on this server."); return; }
-  sel.value = "atco2_real"; sel.dispatchEvent(new Event("change"));
+  const sources = ["uwb_real", "atco2_real"].filter((id) => [...sel.options].some((o) => o.value === id));
+  if (!sources.length) { feedSay("", "Real recordings are not installed on this server."); return; }
+  let turn = 0;
   feedMode = true;
   $("feed").classList.add("live"); text($("onair"), "● ON AIR"); text($("feed-btn"), "■ STOP FEED");
-  while (feedMode) { await playSession(); if (feedMode) await sleep(1500); }
+  while (feedMode) {
+    sel.value = sources[turn++ % sources.length]; sel.dispatchEvent(new Event("change"));
+    await playSession(); if (feedMode) await sleep(1500);
+  }
   $("feed").classList.remove("live"); text($("onair"), "● OFF AIR"); text($("feed-btn"), "▶ START FEED");
   feedSay("—", "Feed stopped.");
 }

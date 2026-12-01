@@ -76,7 +76,11 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 
 
 def fetch(dest: Path, split: str = "test") -> Path:
-    """Download one split, keep the WAVs of paired segments only, write segments.csv and pairs.csv."""
+    """Download one split, keep the WAVs of paired segments only, write segments.csv and pairs.csv.
+
+    Two passes over the parquet files keep memory low: text first (to find the pairs),
+    then audio in batches, writing only the segments that belong to a pair.
+    """
     try:
         import pyarrow.parquet as pq
         from huggingface_hub import hf_hub_download, list_repo_files
@@ -84,29 +88,52 @@ def fetch(dest: Path, split: str = "test") -> Path:
         raise RuntimeError("Real radio needs: uv sync --extra bert --extra radio") from exc
     dest = Path(dest)
     (dest / "wav").mkdir(parents=True, exist_ok=True)
-    files = [f for f in list_repo_files(REPO_ID, repo_type="dataset") if f.endswith(".parquet")]
-    chosen = [f for f in files if split in Path(f).as_posix().split("/")[-1] or f"/{split}" in f] or files
-    segments, audio = [], {}
-    for name in chosen:
-        for rec in pq.read_table(hf_hub_download(REPO_ID, name, repo_type="dataset")).to_pylist():
-            meta = parse_id(rec["id"])
-            if not meta:
-                continue
-            segments.append({"segment_id": rec["id"], **meta, "text": rec["text"]})
-            a = rec.get("audio")
-            if isinstance(a, dict) and a.get("bytes"):
-                audio[rec["id"]] = a["bytes"]
+    files = sorted(f for f in list_repo_files(REPO_ID, repo_type="dataset") if f.endswith(".parquet"))
+    chosen = [f for f in files if split in f.lower()] or files
+    local = [hf_hub_download(REPO_ID, name, repo_type="dataset") for name in chosen]
+    segments = []
+    for path in local:
+        for batch in pq.ParquetFile(path).iter_batches(columns=["id", "text"], batch_size=2000):
+            for rec in batch.to_pylist():
+                meta = parse_id(rec["id"])
+                if meta:
+                    segments.append({"segment_id": rec["id"], **meta, "text": rec["text"]})
     _write_csv(dest / "segments.csv", segments)
     pairs = build_pairs(segments)
-    for p in pairs:
-        for side in ("instruction_id", "readback_id"):
-            if p[side] in audio:
-                (dest / "wav" / f"{p[side]}.wav").write_bytes(audio[p[side]])
+    needed = {p[k] for p in pairs for k in ("instruction_id", "readback_id")}
+    for path in local:
+        for batch in pq.ParquetFile(path).iter_batches(columns=["id", "audio"], batch_size=200):
+            for rec in batch.to_pylist():
+                a = rec.get("audio")
+                if rec["id"] in needed and isinstance(a, dict) and a.get("bytes"):
+                    (dest / "wav" / f"{rec['id']}.wav").write_bytes(a["bytes"])
     _write_csv(dest / "pairs.csv", pairs)
     (dest / "SOURCE.json").write_text(json.dumps({
         "repo": REPO_ID, "split": split, "files": chosen, "segments": len(segments), "pairs": len(pairs),
         "licence": "CC BY-NC-SA 4.0"}, indent=2) + "\n")
     return dest
+
+
+def make_demo_sample(dest: Path, results_dir: Path, out_dir: Path, n: int = 12) -> list[dict]:
+    """Copy a small mix of real exchanges (alerted and not) into the repo for the app."""
+    import shutil
+
+    with (Path(results_dir) / "uwb_exchanges.csv").open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    rows = [r for r in rows if (Path(dest) / "wav" / f"{r['instruction_id']}.wav").exists()
+            and (Path(dest) / "wav" / f"{r['readback_id']}.wav").exists()]
+    rows.sort(key=lambda r: (-len(r["instruction_values"].split()), r["pair_id"]))
+    alerted = [r for r in rows if r.get("label_rules") != "correct"][: n // 2]
+    quiet = [r for r in rows if r.get("label_rules") == "correct"][: n - len(alerted)]
+    picked = sorted(alerted + quiet, key=lambda r: r["pair_id"])
+    out_dir = Path(out_dir)
+    (out_dir / "wav").mkdir(parents=True, exist_ok=True)
+    keep = ["pair_id", "instruction_id", "readback_id", "instruction", "readback", "instruction_values"]
+    _write_csv(out_dir / "pairs.csv", [{k: r[k] for k in keep} for r in picked])
+    for r in picked:
+        for k in ("instruction_id", "readback_id"):
+            shutil.copy(Path(dest) / "wav" / f"{r[k]}.wav", out_dir / "wav" / f"{r[k]}.wav")
+    return picked
 
 
 def load_pairs(dest: Path) -> list[dict]:

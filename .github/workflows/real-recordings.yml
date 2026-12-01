@@ -1,0 +1,34 @@
+name: real-recordings
+
+# Downloads the UWB-ATCC test split (real recorded ATC radio with human transcripts and
+# speaker roles), runs every method on it, writes the annotation workbooks and a small
+# sample for the app, and commits those results back to the branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [vercel]
+    paths:
+      - scripts/ci_real_recordings.sh
+      - .github/workflows/real-recordings.yml
+
+permissions:
+  contents: write
+
+jobs:
+  uwb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Run the real-recordings pipeline
+        run: bash scripts/ci_real_recordings.sh
+      - name: Commit results
+        run: |
+          git config user.name "Mouza Aldarmaki"
+          git config user.email "oj9o@users.noreply.github.com"
+          git add results/uwb_eval.json results/uwb_exchanges.csv results/real_recordings_log.txt annotation/real data/samples/uwb_demo
+          git commit -m "Real recordings (UWB-ATCC): evaluation, annotation workbooks and app sample [CI]" || echo "nothing to commit"
+          git push

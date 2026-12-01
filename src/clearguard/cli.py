@@ -146,6 +146,13 @@ def cmd_uwb_sheets(args):
         print(p)
 
 
+def cmd_uwb_demo(args):
+    from .uwb import make_demo_sample
+
+    picked = make_demo_sample(Path(args.dest), Path(args.results), Path(args.out), n=args.n)
+    print(f"Copied {len(picked)} real exchanges to {args.out}")
+
+
 def cmd_serve(args):
     import uvicorn
 
@@ -244,6 +251,13 @@ def main(argv=None):
     us.add_argument("--out", default=str(ROOT / "annotation" / "real"))
     us.add_argument("--n", type=int, default=30)
     us.set_defaults(func=cmd_uwb_sheets)
+
+    ud = sub.add_parser("uwb-demo", help="copy a small sample of real exchanges into data/samples for the app")
+    ud.add_argument("--dest", default=str(ROOT / "data" / "uwb"))
+    ud.add_argument("--results", default=str(ROOT / "results"))
+    ud.add_argument("--out", default=str(ROOT / "data" / "samples" / "uwb_demo"))
+    ud.add_argument("--n", type=int, default=12)
+    ud.set_defaults(func=cmd_uwb_demo)
 
     v = sub.add_parser("serve", help="start the web app")
     v.add_argument("--host", default="127.0.0.1")
