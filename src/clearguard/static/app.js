@@ -354,9 +354,49 @@ function verdictText(check) {
 
 // Real radio: play the original recording, then transcribe it with Whisper.
 let currentAudio = null;
+// ---- Live feed box: VU meter on the same-origin recordings ----
+let feedMode = false, audioCtx = null, analyser = null;
+function meterFor(audio) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    analyser = analyser || Object.assign(audioCtx.createAnalyser(), { fftSize: 256 });
+    const src = audioCtx.createMediaElementSource(audio);
+    src.connect(analyser); analyser.connect(audioCtx.destination);
+  } catch (err) { /* meter is decoration only */ }
+}
+function vuDraw() {
+  const c = $("vu"); if (!c) return;
+  const g = c.getContext("2d"), w = (c.width = c.clientWidth), h = (c.height = c.clientHeight);
+  g.clearRect(0, 0, w, h);
+  const bars = 48, data = new Uint8Array(128);
+  if (analyser && currentAudio && !currentAudio.paused) analyser.getByteFrequencyData(data);
+  for (let i = 0; i < bars; i++) {
+    const v = data[Math.floor((i / bars) * 96)] / 255, bh = Math.max(2, v * h);
+    g.fillStyle = v > 0.75 ? "#ff5a4f" : v > 0.45 ? "#ffb020" : "#35d07f";
+    g.globalAlpha = 0.35 + v * 0.65;
+    g.fillRect(i * (w / bars) + 1, (h - bh) / 2, w / bars - 2, bh);
+  }
+  g.globalAlpha = 1;
+  requestAnimationFrame(vuDraw);
+}
+function feedSay(who, sentence) { text($("feed-who"), who); text($("feed-text"), sentence); }
+async function startFeed() {
+  if (playing) { feedMode = false; playSession(); return; }
+  const sel = $("session");
+  if (![...sel.options].some((o) => o.value === "atco2_real")) { feedSay("", "Real recordings are not installed on this server."); return; }
+  sel.value = "atco2_real"; sel.dispatchEvent(new Event("change"));
+  feedMode = true;
+  $("feed").classList.add("live"); text($("onair"), "● ON AIR"); text($("feed-btn"), "■ STOP FEED");
+  while (feedMode) { await playSession(); if (feedMode) await sleep(1500); }
+  $("feed").classList.remove("live"); text($("onair"), "● OFF AIR"); text($("feed-btn"), "▶ START FEED");
+  feedSay("—", "Feed stopped.");
+}
+
 function playAudio(url) {
   return new Promise((resolve) => {
     const audio = new Audio(url);
+    if (feedMode) meterFor(audio);
     currentAudio = audio;
     audio.onended = resolve;
     audio.onerror = resolve;
@@ -366,6 +406,7 @@ function playAudio(url) {
 
 async function realTransmission(cls, who, url, reference) {
   const line = logLine(`${cls} speaking`, who, "♪ original radio audio…");
+  if (feedMode) feedSay(who === "CTRL" ? "CTRL ▸" : "PILOT ▸", reference);
   const audioBlob = await fetch(url).then((r) => r.blob());
   await playAudio(url);
   line.classList.remove("speaking");
@@ -406,7 +447,8 @@ function scopeAdd(index, pair) {
   const words = (pair.instruction || "").split(/[ ,]+/).slice(0, 3).join(" ");
   const b = { a: index * 2.39996 + 0.7, r: 0.38 + ((index * 0.29) % 0.5), label: "pending",
               tag: callsignFromSpeech(pair.instruction) || words.toUpperCase() || `ACFT ${index + 1}`, detail: "", check: null, flash: 0 };
-  scope.blips.push(b); scope.active = b; showAircraft(b); return b;
+  scope.blips.push(b); if (scope.blips.length > 12) scope.blips.shift();
+  scope.active = b; showAircraft(b); return b;
 }
 function scopeUpdate(b, check) {
   b.label = check.label; b.check = check; b.flash = performance.now();
@@ -532,6 +574,7 @@ function showAircraft(b) {
 async function playSession() {
   if (playing) { // stop
     playing = false;
+    if (!feedMode) { /* plain session stop */ }
     window.speechSynthesis?.cancel();
     currentAudio?.pause();
     return;
@@ -542,7 +585,7 @@ async function playSession() {
   text(btn, "■ STOP");
   text($("session-summary"), "");
   $("radio-log").innerHTML = "";
-  scopeReset();
+  if (!feedMode) scopeReset();
   const counts = { checked: 0, alerts: 0 };
   try {
     const session = await api(`/api/sessions/${$("session").value}`);
@@ -611,7 +654,9 @@ async function playSession() {
     text(btn, "▶ PLAY SESSION");
   }
 }
-$("play-btn").addEventListener("click", playSession);
+$("play-btn").addEventListener("click", () => { feedMode = false; playSession(); });
+$("feed-btn").addEventListener("click", startFeed);
+requestAnimationFrame(vuDraw);
 window.speechSynthesis?.getVoices(); // starts loading the voice list early
 
 scopeInit();

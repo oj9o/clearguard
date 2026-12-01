@@ -74,6 +74,21 @@
           <label class="toggle"><input type="checkbox" id="speak" checked> Speak transmissions</label>
           <label class="toggle"><input type="checkbox" id="fast"> Fast</label>
         </div>
+        <div class="feed" id="feed">
+          <div class="feed-head">
+            <span class="onair" id="onair">● OFF AIR</span>
+            <span class="feed-title">LIVE FEED · real ATC radio (ATCO2 recordings, played back-to-back)</span>
+          </div>
+          <div class="feed-body">
+            <canvas id="vu" aria-hidden="true"></canvas>
+            <div class="feed-now"><span class="feed-who" id="feed-who">—</span> <span id="feed-text">Press START FEED: real recordings play continuously and every exchange is checked as it happens.</span></div>
+          </div>
+          <div class="feed-actions">
+            <button type="button" class="play feed-btn" id="feed-btn">▶ START FEED</button>
+            <a class="ext" href="https://www.liveatc.net/search/?icao=obbi" target="_blank" rel="noopener">LISTEN LIVE · Bahrain (Gulf) ↗</a>
+            <span class="feed-note">The Bahrain link opens LiveATC in a new tab for listening only; ClearGuard does not analyse it (live analysis needs LiveATC's permission). The feed box analyses real recordings that may be used for research.</span>
+          </div>
+        </div>
         <div class="scope-wrap">
           <div class="scope-grid">
             <canvas id="scope" aria-label="Radar view: one blip per aircraft, coloured by the readback check. Click a blip to see its evidence."></canvas>
