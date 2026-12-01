@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/index.py": {
-      "includeFiles": "{src/**,data/samples/**,data/atco2/**,data/generated/train.csv}",
+      "includeFiles": "{src/**,data/samples/**,data/generated/train.csv}",
       "maxDuration": 60
     }
   },

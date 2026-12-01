@@ -69,7 +69,10 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
     model_dir = model_dir or os.environ.get("CLEARGUARD_MODEL_DIR", str(ROOT / "models"))
     examples_path = examples_path or str(ROOT / "data" / "samples" / "demo_pairs.csv")
     sessions_dir = ROOT / "data" / "samples" / "sessions"
+    # Full ATCO2 download (clearguard atco2-fetch) if present, else the 12-exchange sample kept in the repo.
     atco2_dir = Path(os.environ.get("CLEARGUARD_ATCO2_DIR", str(ROOT / "data" / "atco2")))
+    if not (atco2_dir / "pairs.csv").exists():
+        atco2_dir = ROOT / "data" / "samples" / "atco2_demo"
 
     app = FastAPI(title="ClearGuard", version=__version__,
                   description="Readback verification for simulated ATC scenarios (research demonstrator).")

@@ -12,3 +12,4 @@ models/*
 !models/README.md
 # downloaded ATCO2 audio (fetch with: clearguard atco2-fetch)
 data/atco2/
+data/uwb/

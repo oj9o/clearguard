@@ -126,6 +126,26 @@ def cmd_atco2_eval(args):
     evaluate(Path(args.dest), Path(args.models), Path(args.results), limit=args.limit)
 
 
+def cmd_uwb_fetch(args):
+    from .uwb import fetch, load_pairs
+
+    dest = fetch(Path(args.dest), split=args.split)
+    print(f"Saved {len(load_pairs(dest))} real controller-pilot exchanges in {dest}")
+
+
+def cmd_uwb_eval(args):
+    from .uwb import evaluate
+
+    evaluate(Path(args.dest), Path(args.models), Path(args.results))
+
+
+def cmd_uwb_sheets(args):
+    from .uwb import make_sheets
+
+    for p in make_sheets(Path(args.results), Path(args.out), n=args.n):
+        print(p)
+
+
 def cmd_serve(args):
     import uvicorn
 
@@ -207,6 +227,23 @@ def main(argv=None):
     ae.add_argument("--results", default=str(RESULTS))
     ae.add_argument("--limit", type=int, default=0)
     ae.set_defaults(func=cmd_atco2_eval)
+
+    uf = sub.add_parser("uwb-fetch", help="download real recorded ATC radio with human transcripts (UWB-ATCC)")
+    uf.add_argument("--dest", default=str(ROOT / "data" / "uwb"))
+    uf.add_argument("--split", default="test")
+    uf.set_defaults(func=cmd_uwb_fetch)
+
+    ue = sub.add_parser("uwb-eval", help="run every method on the real UWB-ATCC exchanges")
+    ue.add_argument("--dest", default=str(ROOT / "data" / "uwb"))
+    ue.add_argument("--models", default=str(ROOT / "models"))
+    ue.add_argument("--results", default=str(ROOT / "results"))
+    ue.set_defaults(func=cmd_uwb_eval)
+
+    us = sub.add_parser("uwb-sheets", help="blind workbooks of real exchanges for the three annotators")
+    us.add_argument("--results", default=str(ROOT / "results"))
+    us.add_argument("--out", default=str(ROOT / "annotation" / "real"))
+    us.add_argument("--n", type=int, default=30)
+    us.set_defaults(func=cmd_uwb_sheets)
 
     v = sub.add_parser("serve", help="start the web app")
     v.add_argument("--host", default="127.0.0.1")

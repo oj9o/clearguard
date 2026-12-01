@@ -86,10 +86,11 @@ def sample_items(test_rows: list[dict], n: int, seed: int, prefix: str = "A") ->
     return [{"item_id": f"{prefix}{i + 1:03d}", **r} for i, r in enumerate(items)]
 
 
-def make_sheets(test_rows: list[dict], out_dir: Path, n: int = 30, seed: int = 2028, prefix: str = "C") -> list[Path]:
+def make_sheets(test_rows: list[dict], out_dir: Path, n: int = 30, seed: int = 2028, prefix: str = "C",
+                items: list[dict] | None = None) -> list[Path]:
     out_dir = Path(out_dir)
     (out_dir / "sheets").mkdir(parents=True, exist_ok=True)
-    items = sample_items(test_rows, n, seed, prefix)
+    items = items if items is not None else sample_items(test_rows, n, seed, prefix)
 
     with (out_dir / "key.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["item_id", "pair_id", "generated_label", "error_type"])
