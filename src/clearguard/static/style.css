@@ -268,3 +268,23 @@ body {
 .sources table { table-layout: fixed; }
 .sources:not(.accents) th:nth-child(2), .sources:not(.accents) td:nth-child(2) { width: 120px; white-space: normal; }
 .sources td { overflow-wrap: anywhere; }
+
+/* aircraft card beside the radar */
+.scope-grid { display: grid; grid-template-columns: 1fr 230px; gap: 10px; align-items: stretch; }
+@media (max-width: 900px) { .scope-grid { grid-template-columns: 1fr; } }
+.acft-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: linear-gradient(180deg, #0b1828, #070f1b);
+  font-family: var(--mono); font-size: 11px; color: var(--muted); --c: #8fb8d8; transition: border-color .3s; }
+.acft-card.correct { --c: var(--green); } .acft-card.incomplete { --c: var(--amber); } .acft-card.incorrect_value { --c: var(--red); }
+.acft-card { border-color: color-mix(in srgb, var(--c) 45%, var(--line)); }
+.acft-stage { height: 92px; display: grid; place-items: center; perspective: 420px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 18%, transparent), transparent 65%); }
+.acft { width: 64px; height: 64px; fill: var(--c); filter: drop-shadow(0 0 10px var(--c)); animation: spin3d 4.5s linear infinite; }
+@keyframes spin3d { from { transform: rotateY(0) rotateX(18deg); } to { transform: rotateY(360deg) rotateX(18deg); } }
+@media (prefers-reduced-motion: reduce) { .acft { animation: none; } }
+.acft-cs { font-size: 17px; font-weight: 700; letter-spacing: 2px; color: #fff; text-align: center; margin-top: 4px; text-shadow: 0 0 12px var(--c); }
+.acft-op { text-align: center; margin: 2px 0 8px; color: var(--text); font-family: var(--sans); font-size: 12px; }
+.acft-vals { display: grid; grid-template-columns: 44px 1fr; gap: 3px 8px; margin: 0; }
+.acft-vals dt { color: var(--muted); } .acft-vals dd { margin: 0; color: var(--text); }
+.acft-vals dd.mismatch { color: var(--red); } .acft-vals dd.missing { color: var(--amber); } .acft-vals dd.match { color: var(--green); }
+.acft-status { margin-top: 8px; font-weight: 700; letter-spacing: 1px; color: var(--c); text-align: center; }
+.acft-note { margin: 8px 0 0; font-size: 9.5px; line-height: 1.35; color: #5d7088; font-family: var(--sans); }

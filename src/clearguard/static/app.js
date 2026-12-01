@@ -406,7 +406,7 @@ function scopeAdd(index, pair) {
   const words = (pair.instruction || "").split(/[ ,]+/).slice(0, 3).join(" ");
   const b = { a: index * 2.39996 + 0.7, r: 0.38 + ((index * 0.29) % 0.5), label: "pending",
               tag: words.toUpperCase() || `ACFT ${index + 1}`, detail: "", check: null, flash: 0 };
-  scope.blips.push(b); scope.active = b; return b;
+  scope.blips.push(b); scope.active = b; showAircraft(b); return b;
 }
 function scopeUpdate(b, check) {
   b.label = check.label; b.check = check; b.flash = performance.now();
@@ -416,6 +416,7 @@ function scopeUpdate(b, check) {
   b.detail = !bad ? "" : bad.status === "mismatch"
     ? `${SHORT[bad.label] || bad.label} ${bad.instruction}≠${bad.readback}` : `${SHORT[bad.label] || bad.label} MISSING`;
   if (scope.active === b) scope.active = null;
+  showAircraft(b);
 }
 function blipXY(b) {
   const cx = scope.w / 2, cy = scope.h / 2, R = Math.min(scope.w, scope.h) / 2 - 18;
@@ -479,9 +480,36 @@ function scopeInit() {
     const rect = scope.canvas.getBoundingClientRect(), mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
     let best = null, bestD = 18;
     for (const b of scope.blips) { const [x, y] = blipXY(b), d = Math.hypot(x - mx, y - my); if (b.check && d < bestD) { best = b; bestD = d; } }
-    if (best) showResult(best.check);
+    if (best) { showResult(best.check); showAircraft(best); }
   });
   requestAnimationFrame(scopeDraw);
+}
+
+
+// ---- Aircraft card: operator inferred from the spoken call sign ----
+const OPERATORS = { UAE: ["Emirates", "UAE"], ETD: ["Etihad Airways", "UAE"], FDB: ["flydubai", "UAE"],
+  BAW: ["British Airways", "United Kingdom"], DLH: ["Lufthansa", "Germany"], DAL: ["Delta Air Lines", "United States"],
+  UAL: ["United Airlines", "United States"], QTR: ["Qatar Airways", "Qatar"], SVA: ["Saudia", "Saudi Arabia"],
+  THY: ["Turkish Airlines", "Türkiye"], GFA: ["Gulf Air", "Bahrain"], OMA: ["Oman Air", "Oman"],
+  EIN: ["Aer Lingus", "Ireland"], AIC: ["Air India", "India"], RYR: ["Ryanair", "Ireland"], EZY: ["easyJet", "United Kingdom"],
+  WZZ: ["Wizz Air", "Hungary"], SWR: ["Swiss", "Switzerland"], AFR: ["Air France", "France"], KLM: ["KLM", "Netherlands"],
+  AUA: ["Austrian Airlines", "Austria"], EWG: ["Eurowings", "Germany"], CSA: ["Czech Airlines", "Czechia"] };
+const STATUS_TEXT = { correct: "✓ READBACK CORRECT", incomplete: "△ READBACK INCOMPLETE", incorrect_value: "⚠ WRONG VALUE READ BACK", pending: "◯ ON FREQUENCY" };
+function showAircraft(b) {
+  const card = $("acft-card"); if (!card || !b) return;
+  card.className = `acft-card ${b.label}`;
+  text($("acft-cs"), b.tag);
+  const code = (b.tag.match(/^[A-Z]{3}(?=\d)/) || [])[0];
+  const op = code && OPERATORS[code];
+  text($("acft-op"), op ? `${op[0]} · ${op[1]}` : code ? `Operator code ${code}` : "Operator not recognised from the call sign");
+  const vals = $("acft-vals"); vals.innerHTML = "";
+  for (const e of (b.check?.evidence || []).filter((e) => e.slot !== "callsign" && e.instruction)) {
+    const dt = document.createElement("dt"); text(dt, SHORT[e.label] || e.label);
+    const dd = document.createElement("dd");
+    text(dd, e.status === "match" ? `${e.instruction} ✓` : e.status === "mismatch" ? `${e.instruction} → heard ${e.readback}` : `${e.instruction} → not read back`);
+    dd.className = e.status; vals.append(dt, dd);
+  }
+  text($("acft-status"), STATUS_TEXT[b.label] || "");
 }
 
 async function playSession() {

@@ -75,7 +75,19 @@
           <label class="toggle"><input type="checkbox" id="fast"> Fast</label>
         </div>
         <div class="scope-wrap">
-          <canvas id="scope" aria-label="Radar view: one blip per aircraft, coloured by the readback check. Click a blip to see its evidence."></canvas>
+          <div class="scope-grid">
+            <canvas id="scope" aria-label="Radar view: one blip per aircraft, coloured by the readback check. Click a blip to see its evidence."></canvas>
+            <aside class="acft-card pending" id="acft-card" aria-live="polite">
+              <div class="acft-stage">
+                <svg class="acft" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3c2.2 0 3.4 2.6 3.4 6.4v14.2l22.6 13.1v5.6l-22.6-7.2v12.6l6.2 4.6v4.4L32 54.3 22.4 57.3v-4.4l6.2-4.6V35.9L6 43.1v-5.6l22.6-13.1V9.4C28.6 5.6 29.8 3 32 3z"/></svg>
+              </div>
+              <div class="acft-cs" id="acft-cs">—</div>
+              <div class="acft-op" id="acft-op">Press PLAY: the aircraft on frequency appears here</div>
+              <dl class="acft-vals" id="acft-vals"></dl>
+              <div class="acft-status" id="acft-status"></div>
+              <p class="acft-note">Operator inferred from the spoken call sign. Aircraft type and position are not in the speech, so they are not shown.</p>
+            </aside>
+          </div>
           <div class="scope-legend"><span class="k ok">● correct</span><span class="k inc">● incomplete</span><span class="k bad">● incorrect value</span><span class="k on">◯ on frequency</span><span class="hint">click a blip for evidence</span></div>
         </div>
         <ol class="radio-log" id="radio-log" aria-live="polite">
