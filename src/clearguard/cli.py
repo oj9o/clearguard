@@ -59,6 +59,12 @@ def cmd_agreement(args):
     from .evaluate import score_human_subset
 
     print(json.dumps(agreement(Path(args.annotation)), indent=2))
+    from .uwb import is_real_sample, write_report
+
+    if is_real_sample(Path(args.annotation)):
+        write_report(Path(args.results), Path(args.annotation))
+        print("Scores on the real exchanges were written to results/REAL.md and results/uwb_eval.json")
+        return
     human = score_human_subset(Path(args.results), Path(args.annotation))
     if human:
         print("Scores against the majority label were added to results/RESULTS.md")

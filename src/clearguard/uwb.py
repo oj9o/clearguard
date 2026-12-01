@@ -15,8 +15,7 @@ is labelled by the same three annotators to measure recall and precision on real
 
 Source: Smidl, Svec, Tihelka et al. (2019), "Air traffic control communication (ATCC)
 speech corpora and their use for ASR and TTS development", Language Resources and
-Evaluation; https://lindat.mff.cuni.cz/repository/xmlui/handle/11858/00-097C-0000-0001-CCA1-0,
-hosted at https://huggingface.co/datasets/Jzuluaga/uwb_atcc. Licence: CC BY-NC-SA 4.0.
+Evaluation; hosted at https://huggingface.co/datasets/Jzuluaga/uwb_atcc. Licence: CC BY-NC-SA 4.0.
 """
 
 from __future__ import annotations
@@ -214,3 +213,51 @@ def score_human(results_dir: Path, annotation_dir: Path) -> dict | None:
         pred = [rows[p][key] for p in gold if p in rows]
         out[key[6:]] = mismatch_scores(y, pred)
     return out
+
+
+def is_real_sample(annotation_dir: Path) -> bool:
+    key = Path(annotation_dir) / "key.csv"
+    if not key.exists():
+        return False
+    with key.open(newline="", encoding="utf-8") as f:
+        return any(r.get("error_type") == "real" for r in csv.DictReader(f))
+
+
+def write_report(results_dir: Path, annotation_dir: Path) -> dict:
+    """Add the annotated scores to results/uwb_eval.json and write results/REAL.md."""
+    results_dir, annotation_dir = Path(results_dir), Path(annotation_dir)
+    path = results_dir / "uwb_eval.json"
+    report = json.loads(path.read_text())
+    human = score_human(results_dir, annotation_dir)
+    if human:
+        report["human_subset"] = human
+        report["human_subset_note"] = (
+            "30 real exchanges drawn half from rules alerts and half from rules passes (seed 2029), labelled blind "
+            "by three annotators; items without a majority label are left out. Because the sample is stratified on "
+            "the rules' decision, these are estimates on the sample, not on all exchanges.")
+    path.write_text(json.dumps(report, indent=2) + "\n")
+    agree_path = annotation_dir / "agreement.json"
+    agree = json.loads(agree_path.read_text()) if agree_path.exists() else None
+
+    def pct(x):
+        return f"{100 * x:.1f}%"
+
+    md = ["# Real recorded radio (UWB-ATCC)", "",
+          f"{report['exchanges']} real controller-pilot exchanges (UWB-ATCC test split, human transcripts, "
+          "speaker roles labelled).", "", f"## Alert share on all {report['exchanges']} exchanges", "",
+          "| Method | Alerts |", "|---|---|"]
+    md += [f"| {m} | {pct(v)} |" for m, v in report["alert_share"].items()]
+    if human and agree:
+        md += ["", "## Scores on real exchanges labelled by three annotators", "",
+               f"Fleiss' kappa {agree['fleiss_kappa']}; all three agree on {agree['items_all_three_agree']}/"
+               f"{agree['items_fully_labelled']}; {len(agree['items_without_majority'])} items have no majority and "
+               f"are left out (n = {human['pairs']}).", "",
+               "| Method | Mismatch recall | Mismatch precision |", "|---|---|---|"]
+        for m, sc in human.items():
+            if m == "pairs":
+                continue
+            md.append(f"| {m} | {pct(sc['recall'])} ({sc['tp']}/{sc['tp'] + sc['fn']}) | "
+                      f"{pct(sc['precision'])} ({sc['tp']}/{sc['tp'] + sc['fp']}) |")
+        md += ["", report["human_subset_note"]]
+    (results_dir / "REAL.md").write_text("\n".join(md) + "\n")
+    return report

@@ -1,19 +1,24 @@
 # ClearGuard
 
-Readback verification for simulated air traffic control (ATC) scenarios.
+Readback verification for air traffic control (ATC) radio.
 ClearGuard compares a controller instruction with the pilot's readback, flags
 wrong or missing values (call sign, altitude, heading and turn direction, speed,
 frequency, runway, squawk), shows the evidence, and stores every check and
 reviewer decision in an audit trail.
 
-> Research demonstrator for a university course (MAAI 7102, MBZUAI). It uses
-> generated data only and is **not** for live operations, controller assessment
-> or approved training.
+> Research demonstrator for a university course (MAAI 7102, MBZUAI). The models
+> are trained on generated data only; real recorded radio (ATCO2, UWB-ATCC) is
+> used only to test them. **Not** for live operations, controller assessment or
+> approved training.
+>
+> **Online demo:** https://clearguard-chi.vercel.app (rules and TF-IDF; see "Online demo").
 
 **Team:** Mouza Aldarmaki (individual project): design, implementation, data
 generator, evaluation, report and demo. Test-label check (30 pairs, labelled
 independently): Mouza Aldarmaki (annotator 1), Rashed Almheiri (annotator 2),
 Abdullah Aldarmaki (annotator 3); Fleiss' kappa 0.57, see `annotation/agreement.json`.
+The same three annotators labelled 30 real recorded exchanges; Fleiss' kappa 0.16,
+see `annotation/real/agreement.json`.
 
 ## What it does
 
@@ -41,9 +46,9 @@ web page: label, evidence table, reviewer confirm/correct  →  SQLite audit tra
 | Python | 3.10 or newer |
 | Package manager | [uv](https://docs.astral.sh/uv/) (recommended) or pip |
 | Hardware | Any laptop. Rules and TF-IDF need no GPU (training < 10 s). DistilBERT (optional) runs on CPU, Apple-silicon GPU (MPS) or CUDA |
-| Data | Included: generated data in `data/generated/` (no download, no licence restrictions) |
+| Data | Included: generated data in `data/generated/` (no licence restrictions) and two 12-exchange samples of real recordings in `data/samples/` (ATCO2, UWB-ATCC; CC BY-NC-SA 4.0). The full real corpora are downloaded by the commands in "Real radio" |
 | External services / paid APIs | None. Everything runs locally; no API keys |
-| Internet | Only for installing packages, and for downloading `distilbert-base-uncased` from Hugging Face if you use the optional DistilBERT model |
+| Internet | Only for installing packages and, for the optional parts, downloading `distilbert-base-uncased`, Whisper and the real-radio corpora from Hugging Face (no account or token needed) |
 
 ## Install
 
@@ -74,10 +79,21 @@ uv run clearguard train      # trains TF-IDF + LR (a few seconds); the rules nee
 uv run clearguard serve      # then open http://127.0.0.1:8000
 ```
 
-In the browser, the **▶ LIVE SESSION** tab replays a simulated radio session
-(Dubai Approach arrivals or Abu Dhabi departures): each controller instruction
-and pilot readback is spoken by the browser, written to a radio log and checked
-automatically; click an alert to see its evidence. In **MANUAL CHECK**, choose
+In the browser, the **▶ LIVE SESSION** tab plays a radio session and checks each
+exchange as it happens. Every session says whether it is real and where it comes from:
+
+| Session | Real? | Source |
+|---|---|---|
+| REAL RADIO (Prague, Brno, Sion) | real audio and human transcripts | ATCO2 test set 1h |
+| REAL RECORDED RADIO (Prague) | real audio, human transcripts, speaker roles | UWB-ATCC test split |
+| REAL UAE CASES | real words, computer voice | GCAA Air Accident Investigation Sector reports AIFN/0008/2016, AIFN/0007/2020, AIFN/0001/2022 |
+| Dubai Approach, Abu Dhabi Tower | not real | scripted for the demo with invented call signs |
+
+**START FEED** plays the real recordings back to back. A radar view shows one
+blip per aircraft, coloured by the check (green correct, amber incomplete, red
+incorrect value) and tagged with the value that differs; the aircraft card shows
+the call sign and operator read from the speech. Click a blip or an alert to see
+its evidence. The page ends with a table of where every piece of data comes from. In **MANUAL CHECK**, choose
 an example (or type or record a pair), pick a method, press
 **Check readback**, read the evidence table, then confirm or correct the label
 under **Reviewer decision**. The **Audit trail** lists open alerts, all checks
@@ -103,16 +119,50 @@ in 67.5% of pairs; DistilBERT + rules reached 100% mismatch recall and 69.0%
 alert precision. Misheard ICAO words ("tree", "fife", "niner") cause most
 false alerts, so speech recognition, not comparison, is the weak link.
 
-### Real radio (ATCO2, optional)
+### Real radio (optional)
+
+Two public corpora of real recorded ATC radio test the system on real speech.
+Neither has readback-error labels, so ClearGuard runs on their human transcripts
+and three annotators label a sample.
+
+**UWB-ATCC** (University of West Bohemia; about 20 hours of Czech-airspace radio,
+transcribed by hand, every segment labelled controller or pilot; CC BY-NC-SA 4.0;
+https://huggingface.co/datasets/Jzuluaga/uwb_atcc):
+
+```bash
+uv sync --extra bert --extra radio
+uv run clearguard train --bert          # if not done yet
+uv run clearguard uwb-fetch             # test split → data/uwb/ (only paired segments are kept)
+uv run clearguard uwb-eval              # all methods → results/uwb_exchanges.csv, results/uwb_eval.json
+uv run clearguard uwb-sheets            # 30 blind real exchanges → annotation/real/sheets/
+uv run clearguard agreement --annotation annotation/real   # after the three workbooks are in annotation/real/completed/
+```
+
+The same steps run in GitHub Actions (`.github/workflows/real-recordings.yml`,
+`scripts/ci_real_recordings.sh`, about 11 minutes on `ubuntu-latest`), which
+commits the results. Results (`results/REAL.md`): 476 real exchanges; on the 25
+annotated exchanges with a majority label, the rules reached 71.4% mismatch
+recall and 83.3% precision, DistilBERT + rules 92.9% and 65.0%.
+
+**ATCO2** (one free test hour, Prague, Brno and Sion; https://www.atco2.org/data):
 
 `bash scripts/real_radio.sh` downloads the free ATCO2 one-hour test set (real
 controller and pilot speech from European towers, about 113 MB, from
 https://www.atco2.org/data via Hugging Face), transcribes 40 exchanges with
-Whisper, compares them with the human transcripts (`results/atco2_eval.json`),
-and starts the app. In **LIVE SESSION** choose **REAL RADIO** and press PLAY to
-hear the original recordings while ClearGuard checks each exchange. The corpus
-has no readback-error labels, so it is a demonstration and a transcription
-check, not a recall/precision test. Requires `uv sync --extra bert --extra radio`.
+Whisper, compares them with the human transcripts (`results/atco2_eval.json`:
+Whisper kept the instruction values in 40% of exchanges), and starts the app.
+ATCO2 does not label speaker roles, so roles follow the recording order.
+Requires `uv sync --extra bert --extra radio`.
+
+### Online demo
+
+https://clearguard-chi.vercel.app is the same app on Vercel (`api/index.py`,
+`vercel.json`, `requirements.txt`). The rules and TF-IDF run online (the TF-IDF
+model is retrained at start-up from `data/generated/train.csv` with the
+validation-chosen C); DistilBERT and Whisper are too large for a serverless
+function and need a local install. Storage is in `/tmp`, so the audit trail is
+reset from time to time. To deploy your own copy: import the repository in
+Vercel with the "Other" preset; no settings or keys are needed.
 
 Replay a turn-labelled session (pairs controller and pilot turns by call sign,
 then stores the checks in the audit trail):
@@ -183,11 +233,11 @@ uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, m
 uv run pytest -q
 ```
 
-63 tests: number normalisation, value extraction, rule decisions, generator
+72 tests: number normalisation, value extraction, rule decisions, generator
 reproducibility and leakage checks (no template, airline or pair shared
 between splits; frozen files match their hashes), metrics and kappa, the API
 contract (validation errors, 404/409, idempotent review, nothing stored on
-failure), annotation workbooks, voice input (WAV decoding and the transcription endpoint with a stand-in model), and an end-to-end replay (pair → alert →
+failure), annotation workbooks, real-corpus pairing and scoring (UWB-ATCC ids, speaker roles, stratified sampling), voice input (WAV decoding and the transcription endpoint with a stand-in model), and an end-to-end replay (pair → alert →
 correction → audit trail survives a restart). GitHub Actions runs the tests on
 every push (`.github/workflows/tests.yml`).
 
@@ -205,6 +255,8 @@ src/clearguard/
   db.py            SQLite audit trail (checks, reviews)
   api.py           FastAPI service and browser page
   pairing.py       controller/pilot turn pairing for replays
+  atco2.py         ATCO2 real-radio download, pairing and Whisper check
+  uwb.py           UWB-ATCC real-radio download, pairing, evaluation and annotation sample
   voice.py         optional Whisper transcription (WAV in, text out)
   voice_eval.py    spoken test pairs via macOS text-to-speech
   annotation.py    blind labelling workbooks, Fleiss/Cohen kappa
@@ -212,11 +264,14 @@ src/clearguard/
   cli.py           `clearguard` command
   static/          web page (HTML, CSS, JavaScript)
 data/generated/    frozen train/val/test CSVs + MANIFEST.json (hashes)
-data/samples/      demo pairs, a turn-labelled replay, and two live demo sessions (sessions/)
-annotation/        key, blank workbooks, agreement results
+data/samples/      demo pairs, a turn-labelled replay, demo sessions (sessions/), real-recording samples (atco2_demo/, uwb_demo/)
+annotation/        generated-test check: key, workbooks, agreement; annotation/real/: the same for 30 real exchanges
+api/               Vercel entry point (index.py)
 docs/              REQUIREMENTS.md (user stories), DATA.md (how data is made), ANNOTATION_GUIDE.md
-scripts/           reproduce.sh (one-command full run), voice_check.sh (voice evaluation, macOS)
-results/           RESULTS.md, metrics.json, test_predictions.csv
+scripts/           reproduce.sh (full run), voice_check.sh (voice, macOS), real_radio.sh (ATCO2),
+                   real_recordings.sh and ci_real_recordings.sh (UWB-ATCC), case_voices.sh (UAE case voices, macOS)
+results/           RESULTS.md and metrics.json (generated test), VOICE.md, REAL.md and uwb_*.csv/json (UWB-ATCC), atco2_* (ATCO2)
+.github/workflows/ tests.yml (every push), real-recordings.yml (UWB-ATCC pipeline)
 tests/             pytest suite
 ```
 
@@ -227,6 +282,9 @@ tests/             pytest suite
 | 29 Nov 2026 | Ubuntu 22.04 (x86-64) | 3.13 | full test suite, generate, train, evaluate, serve |
 | 30 Nov 2026 | macOS 27.2.1, Apple M5 (MPS GPU) | 3.14.7 (uv 0.12.10) | `scripts/reproduce.sh`: 59 tests passed, TF-IDF and DistilBERT trained (DistilBERT 2 epochs in 34 s), evaluation; log in `results/run_log.txt` |
 | 30 Nov 2026 | macOS 27.2.1, Apple M5 | 3.14.7 | `scripts/voice_check.sh`: 62 tests passed, spoken pair and 40-pair voice evaluation; log in `results/voice_run_log.txt` |
+| 30 Nov 2026 | macOS 27.2.1, Apple M5 | 3.14.7 | `scripts/real_radio.sh`: ATCO2 download and 40-exchange Whisper check; log in `results/real_radio_log.txt` |
+| 1 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU) | 3.12 | `scripts/ci_real_recordings.sh`: DistilBERT trained on CPU, UWB-ATCC download and evaluation, 11 min; log in `results/real_recordings_log.txt` |
+| 1 Dec 2026 | Vercel (serverless Python) | Vercel default | online demo, rules and TF-IDF |
 
 ## References
 
@@ -234,3 +292,5 @@ FAA Order JO 7110.65 (Air Traffic Control) and the FAA Pilot/Controller
 Glossary define the readback rules used in the annotation guide; ICAO Doc 9432
 (Manual of Radiotelephony) is a supporting reference. DistilBERT:
 `distilbert-base-uncased` (Apache-2.0) from Hugging Face.
+Real radio: ATCO2 test set 1h (Zuluaga-Gomez et al., 2022, arXiv:2211.04054);
+UWB-ATCC (Šmídl et al., 2019, Language Resources and Evaluation; CC BY-NC-SA 4.0).

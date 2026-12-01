@@ -1,0 +1,8 @@
+{
+  "exchanges": 40,
+  "method": "distilbert_rules",
+  "whisper_model": "openai/whisper-small.en",
+  "instruction_values_kept_share": 0.4,
+  "alert_share_reference_transcripts": 0.75,
+  "alert_share_whisper_transcripts": 0.975
+}

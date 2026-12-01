@@ -52,3 +52,19 @@ test fails if they change. `clearguard generate` (seed 7102) recreates them byte
 - Labels follow one written guide (docs/ANNOTATION_GUIDE.md). Three independent annotators
   checked them on a 30-pair test subset: Fleiss' kappa 0.57, and the majority label matched the
   generated label for all 30 pairs (annotation/agreement.json).
+
+## Real recorded radio (test only)
+
+Two public corpora of real controller-pilot radio are used to test the methods; neither is
+used for training or for choosing any setting.
+
+| Corpus | What it is | How exchanges are formed | Used for |
+|---|---|---|---|
+| UWB-ATCC (University of West Bohemia; CC BY-NC-SA 4.0) | about 20 h of Czech-airspace radio, transcribed by hand, every segment labelled controller (AT) or pilot (PI) | a controller segment with at least one instruction value, followed in the same recording within 6 s by a pilot segment; test split: 476 exchanges | all methods on the human transcripts; 30 exchanges (15 the rules alerted on, 15 they passed; seed 2029) labelled blind by the same three annotators (`annotation/real/`) |
+| ATCO2 test set 1h (CC BY-NC-SA 4.0) | one hour from Prague, Brno and Sion with human transcripts, no speaker labels | consecutive segments, roles by recording order | Whisper check on 40 exchanges; demo audio |
+
+The real corpora have no readback-error labels, so the annotators' majority label is the
+reference. Agreement on real speech was low (Fleiss' kappa 0.16, against 0.57 on generated
+pairs): pilots shorten call signs and some transcripts are cut off, which non-expert annotators
+judge differently. Twelve exchanges from each corpus are kept in `data/samples/` so the app can
+play real audio without a download.

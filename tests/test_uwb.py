@@ -55,3 +55,12 @@ def test_score_human_uses_majority_labels(tmp_path):
     out = score_human(res, ann)
     assert out["pairs"] == 3
     assert out["rules"]["recall"] == 0.5 and out["rules"]["precision"] == 0.5
+
+
+def test_real_sample_is_detected_from_the_key(tmp_path):
+    from clearguard.uwb import is_real_sample
+
+    (tmp_path / "key.csv").write_text("item_id,pair_id,generated_label,error_type\nR01,U0001,correct,real\n")
+    assert is_real_sample(tmp_path)
+    (tmp_path / "key.csv").write_text("item_id,pair_id,generated_label,error_type\nC01,T0001,correct,none\n")
+    assert not is_real_sample(tmp_path)

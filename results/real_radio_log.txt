@@ -1,0 +1,67 @@
+== ClearGuard real radio: Mon 30 Nov 2026 22:34:14 +04
+Resolved 116 packages in 2.70s
+   Building clearguard @ file:///Users/mouzaaldarmaki/projects/clearguard
+Downloading pyarrow (35.6MiB)
+      Built clearguard @ file:///Users/mouzaaldarmaki/projects/clearguard
+ Downloaded pyarrow
+Prepared 2 packages in 4.43s
+Uninstalled 1 package in 1ms
+Installed 2 packages in 9ms
+ ~ clearguard==1.0.0 (from file:///Users/mouzaaldarmaki/projects/clearguard)
+ + pyarrow==26.0.1
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Saved segments and 135 candidate exchanges in /Users/mouzaaldarmaki/projects/clearguard/data/atco2
+W1130 22:34:38.379000 3318 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 10873.31it/s]
+[transformers] Using custom `forced_decoder_ids` from the (generation) config. This is deprecated in favor of the `task` and `language` flags/config options.
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer WhisperTokenizer. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 11809.82it/s]
+1/40 R001: correct         (heard: incomplete)
+2/40 R002: incomplete      (heard: incomplete)
+3/40 R003: incomplete      (heard: incomplete)
+4/40 R004: incomplete      (heard: incomplete)
+5/40 R005: incomplete      (heard: incomplete)
+6/40 R006: incomplete      (heard: incomplete)
+7/40 R007: incomplete      (heard: incomplete)
+8/40 R008: incomplete      (heard: incomplete)
+9/40 R009: incomplete      (heard: incomplete)
+10/40 R010: correct         (heard: incomplete)
+11/40 R011: incomplete      (heard: incomplete)
+12/40 R012: incomplete      (heard: incomplete)
+13/40 R013: incorrect_value (heard: incomplete)
+14/40 R014: incomplete      (heard: incomplete)
+15/40 R015: incomplete      (heard: correct)
+16/40 R016: incomplete      (heard: incomplete)
+17/40 R017: incorrect_value (heard: incomplete)
+18/40 R018: incorrect_value (heard: incomplete)
+19/40 R019: incomplete      (heard: incomplete)
+20/40 R020: incomplete      (heard: incomplete)
+21/40 R021: correct         (heard: incomplete)
+22/40 R022: incomplete      (heard: incomplete)
+23/40 R023: incorrect_value (heard: incomplete)
+24/40 R024: incorrect_value (heard: incorrect_value)
+25/40 R025: incomplete      (heard: incomplete)
+26/40 R026: correct         (heard: incomplete)
+27/40 R027: correct         (heard: incomplete)
+28/40 R028: incorrect_value (heard: incorrect_value)
+29/40 R029: incomplete      (heard: incomplete)
+30/40 R030: incomplete      (heard: incomplete)
+31/40 R031: incomplete      (heard: incomplete)
+32/40 R032: correct         (heard: incomplete)
+33/40 R033: incomplete      (heard: incomplete)
+34/40 R034: correct         (heard: incomplete)
+35/40 R035: incomplete      (heard: incomplete)
+36/40 R036: incomplete      (heard: incomplete)
+37/40 R037: correct         (heard: incomplete)
+38/40 R038: correct         (heard: incomplete)
+39/40 R039: incomplete      (heard: incomplete)
+40/40 R040: correct         (heard: incomplete)
+{
+  "exchanges": 40,
+  "method": "distilbert_rules",
+  "whisper_model": "openai/whisper-small.en",
+  "instruction_values_kept_share": 0.4,
+  "alert_share_reference_transcripts": 0.75,
+  "alert_share_whisper_transcripts": 0.975
+}
