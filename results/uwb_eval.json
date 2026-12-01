@@ -22,5 +22,36 @@
       "incorrect_value": 108,
       "correct": 47
     }
-  }
+  },
+  "human_subset": {
+    "pairs": 25,
+    "rules": {
+      "recall": 0.7142857142857143,
+      "precision": 0.8333333333333334,
+      "tp": 10,
+      "fn": 4,
+      "fp": 2,
+      "tn": 9,
+      "n": 25
+    },
+    "tfidf_lr": {
+      "recall": 0.9285714285714286,
+      "precision": 0.5652173913043478,
+      "tp": 13,
+      "fn": 1,
+      "fp": 10,
+      "tn": 1,
+      "n": 25
+    },
+    "distilbert_rules": {
+      "recall": 0.9285714285714286,
+      "precision": 0.65,
+      "tp": 13,
+      "fn": 1,
+      "fp": 7,
+      "tn": 4,
+      "n": 25
+    }
+  },
+  "human_subset_note": "30 real exchanges drawn half from rules alerts and half from rules passes (seed 2029), labelled blind by three annotators; 25 have a majority label. Because the sample is stratified on the rules' decision, these are estimates on the sample, not on all 476 exchanges."
 }
