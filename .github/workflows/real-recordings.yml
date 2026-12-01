@@ -6,7 +6,7 @@ name: real-recordings
 on:
   workflow_dispatch:
   push:
-    branches: [vercel]
+    branches: [main, vercel]
     paths:
       - scripts/ci_real_recordings.sh
       - .github/workflows/real-recordings.yml
