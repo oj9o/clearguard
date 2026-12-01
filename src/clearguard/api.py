@@ -212,7 +212,7 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
     @app.get("/", include_in_schema=False)
     def index():
         # Version the asset URLs so browsers never mix a new page with an old cached script.
-        stamp = str(int(max((STATIC / f).stat().st_mtime for f in ("app.js", "style.css"))))
+        stamp = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")[:10] or str(int(max((STATIC / f).stat().st_mtime for f in ("app.js", "style.css"))))
         html = (STATIC / "index.html").read_text(encoding="utf-8")
         html = html.replace("/static/app.js", f"/static/app.js?v={stamp}").replace(
             "/static/style.css", f"/static/style.css?v={stamp}")
