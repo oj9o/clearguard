@@ -2,15 +2,15 @@
   "exchanges": 476,
   "source": "UWB-ATCC test split, human transcripts",
   "alert_share": {
-    "rules": 0.548,
+    "rules": 0.555,
     "tfidf_lr": 0.945,
     "distilbert_rules": 0.901
   },
   "labels": {
     "rules": {
-      "incomplete": 205,
-      "incorrect_value": 56,
-      "correct": 215
+      "incomplete": 211,
+      "incorrect_value": 53,
+      "correct": 212
     },
     "tfidf_lr": {
       "incomplete": 421,
@@ -18,8 +18,8 @@
       "incorrect_value": 29
     },
     "distilbert_rules": {
-      "incomplete": 321,
-      "incorrect_value": 108,
+      "incomplete": 323,
+      "incorrect_value": 106,
       "correct": 47
     }
   },

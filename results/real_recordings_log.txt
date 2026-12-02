@@ -1,42 +1,42 @@
-== ClearGuard real recordings (UWB-ATCC): Tue Dec  1 15:09:53 UTC 2026
-Downloading cpython-3.12.16-linux-x86_64-gnu (download) (33.1MiB)
+== ClearGuard real recordings (UWB-ATCC): Wed Dec  2 17:44:12 UTC 2026
+Downloading cpython-3.12.16-linux-x86_64-gnu (download) (33.2MiB)
  Downloaded cpython-3.12.16-linux-x86_64-gnu (download)
 Using CPython 3.12.16
 Creating virtual environment at: .venv
-Resolved 116 packages in 397ms
-Downloading pyarrow (52.5MiB)
-Downloading tokenizers (3.2MiB)
-Downloading nvidia-nccl-cu13 (206.0MiB)
-Downloading torch (514.2MiB)
-Downloading sympy (6.0MiB)
-Downloading nvidia-cuda-cccl (3.9MiB)
-Downloading nvidia-cusparse (144.0MiB)
-Downloading nvidia-cufile (1.3MiB)
-Downloading networkx (2.0MiB)
-Downloading nvidia-cufft (208.1MiB)
-Downloading cuda-bindings (8.0MiB)
-Downloading nvidia-cusparselt-cu13 (162.3MiB)
-Downloading transformers (12.9MiB)
-Downloading pygments (1.2MiB)
-Downloading hf-xet (4.1MiB)
-Downloading nvidia-cuda-cupti (11.4MiB)
-Downloading nvidia-nvshmem-cu13 (129.1MiB)
-Downloading nvidia-cublas (386.1MiB)
-Downloading triton (272.4MiB)
-Downloading pydantic-core (2.2MiB)
-Downloading scipy (33.7MiB)
-Downloading nvidia-cuda-runtime (2.2MiB)
-Downloading nvidia-nvjitlink (44.5MiB)
-Downloading nvidia-cuda-nvrtc (44.8MiB)
-Downloading nvidia-cudnn-cu13 (495.1MiB)
-Downloading numpy (15.0MiB)
-Downloading scikit-learn (8.7MiB)
-Downloading nvidia-cusolver (217.4MiB)
+Resolved 116 packages in 357ms
    Building clearguard @ file:///home/runner/work/clearguard/clearguard
+Downloading nvidia-cudnn-cu13 (495.1MiB)
+Downloading nvidia-cuda-runtime (2.2MiB)
+Downloading pydantic-core (2.2MiB)
+Downloading nvidia-cufile (1.3MiB)
+Downloading pygments (1.2MiB)
+Downloading nvidia-nvshmem-cu13 (129.1MiB)
+Downloading numpy (15.0MiB)
+Downloading pyarrow (52.5MiB)
+Downloading cuda-bindings (8.0MiB)
+Downloading nvidia-cuda-nvrtc (44.8MiB)
+Downloading sympy (6.0MiB)
+Downloading nvidia-nvjitlink (44.5MiB)
+Downloading hf-xet (4.1MiB)
+Downloading tokenizers (3.2MiB)
+Downloading nvidia-cuda-cccl (3.9MiB)
+Downloading networkx (2.0MiB)
+Downloading torch (514.2MiB)
+Downloading scipy (33.7MiB)
+Downloading nvidia-cuda-cupti (11.4MiB)
+Downloading nvidia-nccl-cu13 (206.0MiB)
+Downloading scikit-learn (8.7MiB)
+Downloading nvidia-cusparse (144.0MiB)
+Downloading nvidia-cublas (386.1MiB)
+Downloading nvidia-cufft (208.1MiB)
+Downloading triton (272.4MiB)
+Downloading nvidia-cusparselt-cu13 (162.3MiB)
+Downloading nvidia-cusolver (217.4MiB)
+Downloading transformers (12.9MiB)
  Downloaded pygments
  Downloaded nvidia-cufile
- Downloaded networkx
  Downloaded pydantic-core
+ Downloaded networkx
  Downloaded nvidia-cuda-runtime
  Downloaded tokenizers
  Downloaded hf-xet
@@ -49,8 +49,8 @@ Downloading nvidia-cusolver (217.4MiB)
  Downloaded numpy
       Built clearguard @ file:///home/runner/work/clearguard/clearguard
  Downloaded scipy
- Downloaded nvidia-cuda-nvrtc
  Downloaded nvidia-nvjitlink
+ Downloaded nvidia-cuda-nvrtc
  Downloaded pyarrow
  Downloaded nvidia-nvshmem-cu13
  Downloaded nvidia-cusparse
@@ -62,8 +62,8 @@ Downloading nvidia-cusolver (217.4MiB)
  Downloaded triton
  Downloaded nvidia-cudnn-cu13
  Downloaded torch
-Prepared 77 packages in 58.90s
-Installed 77 packages in 3.38s
+Prepared 77 packages in 46.54s
+Installed 77 packages in 801ms
  + annotated-doc==0.0.7
  + annotated-types==0.8.0
  + anyio==4.16.0
@@ -148,44 +148,44 @@ TF-IDF + LR, validation scores per C:
   C=4.0   recall 0.743 precision 0.619 f1 0.676
   C=16.0  recall 0.753 precision 0.631 f1 0.687
 Saved tfidf-lr-C16-2ab1e92e (chosen on validation F1)
-Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 7237.30it/s]
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 16113.97it/s]
 [transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
 Key                     | Status     | 
 ------------------------+------------+-
+vocab_transform.bias    | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
 vocab_layer_norm.bias   | UNEXPECTED | 
 vocab_projector.bias    | UNEXPECTED | 
-vocab_transform.weight  | UNEXPECTED | 
-vocab_transform.bias    | UNEXPECTED | 
 vocab_layer_norm.weight | UNEXPECTED | 
-pre_classifier.weight   | MISSING    | 
-pre_classifier.bias     | MISSING    | 
-classifier.weight       | MISSING    | 
 classifier.bias         | MISSING    | 
+pre_classifier.bias     | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+classifier.weight       | MISSING    | 
 
 Notes:
 - UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
 - MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
 epoch 1: val recall 0.953 precision 0.917
-Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00, 11.86it/s]
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00, 12.56it/s]
 epoch 2: val recall 0.983 precision 1.000
-Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:02<00:00,  2.96s/it]Writing model shards: 100%|██████████| 1/1 [00:02<00:00,  2.96s/it]
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  2.06it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  2.06it/s]
 Saved distilbert-e2-lr5e-05-seed7102 on cpu
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 Saved 476 real controller-pilot exchanges in /home/runner/work/clearguard/clearguard/data/uwb
-Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 7718.99it/s]
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 20615.70it/s]
 {
   "exchanges": 476,
   "source": "UWB-ATCC test split, human transcripts",
   "alert_share": {
-    "rules": 0.548,
+    "rules": 0.555,
     "tfidf_lr": 0.945,
     "distilbert_rules": 0.901
   },
   "labels": {
     "rules": {
-      "incomplete": 205,
-      "incorrect_value": 56,
-      "correct": 215
+      "incomplete": 211,
+      "incorrect_value": 53,
+      "correct": 212
     },
     "tfidf_lr": {
       "incomplete": 421,
@@ -193,13 +193,61 @@ Saved 476 real controller-pilot exchanges in /home/runner/work/clearguard/clearg
       "incorrect_value": 29
     },
     "distilbert_rules": {
-      "incomplete": 321,
-      "incorrect_value": 108,
+      "incomplete": 323,
+      "incorrect_value": 106,
       "correct": 47
+    }
+  },
+  "human_subset": {
+    "pairs": 25,
+    "rules": {
+      "recall": 0.7142857142857143,
+      "precision": 0.8333333333333334,
+      "tp": 10,
+      "fn": 4,
+      "fp": 2,
+      "tn": 9,
+      "n": 25
+    },
+    "tfidf_lr": {
+      "recall": 0.9285714285714286,
+      "precision": 0.5652173913043478,
+      "tp": 13,
+      "fn": 1,
+      "fp": 10,
+      "tn": 1,
+      "n": 25
+    },
+    "distilbert_rules": {
+      "recall": 0.9285714285714286,
+      "precision": 0.65,
+      "tp": 13,
+      "fn": 1,
+      "fp": 7,
+      "tn": 4,
+      "n": 25
     }
   }
 }
-/home/runner/work/clearguard/clearguard/annotation/real/sheets/ClearGuard_labels_annotator_1.xlsx
-/home/runner/work/clearguard/clearguard/annotation/real/sheets/ClearGuard_labels_annotator_2.xlsx
-/home/runner/work/clearguard/clearguard/annotation/real/sheets/ClearGuard_labels_annotator_3.xlsx
+{
+  "items_in_key": 30,
+  "items_fully_labelled": 30,
+  "fleiss_kappa": 0.155,
+  "cohen_kappa_pairs": {
+    "annotator_1 vs annotator_2": 0.086,
+    "annotator_1 vs annotator_3": 0.188,
+    "annotator_2 vs annotator_3": 0.231
+  },
+  "items_all_three_agree": 9,
+  "items_without_majority": [
+    "R01",
+    "R02",
+    "R07",
+    "R14",
+    "R24"
+  ],
+  "majority_vs_generated_agreement": 0.68,
+  "majority_vs_generated_kappa": 0.465
+}
+Scores on the real exchanges were written to results/REAL.md and results/uwb_eval.json
 Copied 12 real exchanges to /home/runner/work/clearguard/clearguard/data/samples/uwb_demo
