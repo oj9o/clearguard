@@ -6,7 +6,7 @@
 
 | Method | Alerts |
 |---|---|
-| rules | 54.8% |
+| rules | 55.5% |
 | tfidf_lr | 94.5% |
 | distilbert_rules | 90.1% |
 
