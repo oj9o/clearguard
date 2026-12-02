@@ -44,7 +44,9 @@ def test_wrong_value_wins_over_missing_value():
 def test_real_uae_cases_from_official_reports():
     """Exchanges published by the UAE AAIS (see data/samples/sessions/uae_official_cases.json)."""
     dubai_2016 = check_rules("upon passing one thousand feet turn left track zero niner zero", "one zero nine")
-    assert dubai_2016.label == "incorrect_value" and "109" in dubai_2016.reason
+    # The pilot read back only "one zero nine": no heading keyword, so rules-1.0 cannot pair the
+    # number with the heading. It still raises an alert (heading 090 not read back).
+    assert dubai_2016.label == "incomplete" and "090" in dubai_2016.reason
     abu_dhabi_2020 = check_rules("go around, follow the runway 31L procedure, climb four thousand feet",
                                  "Roger Etihad Niner Eight Seven Eight")
     assert abu_dhabi_2020.label == "incomplete"

@@ -60,7 +60,7 @@ used for training or for choosing any setting.
 
 | Corpus | What it is | How exchanges are formed | Used for |
 |---|---|---|---|
-| UWB-ATCC (University of West Bohemia; CC BY-NC-SA 4.0) | about 20 h of Czech-airspace radio, transcribed by hand, every segment labelled controller (AT) or pilot (PI) | a controller segment with at least one instruction value, followed in the same recording within 6 s by a pilot segment; test split: 476 exchanges | all methods on the human transcripts; 30 exchanges (15 the rules alerted on, 15 they passed; seed 2029) labelled blind by the same three annotators (`annotation/real/`) |
+| UWB-ATCC (University of West Bohemia; CC BY-NC-SA 4.0) | about 20 h of Czech-airspace radio, transcribed by hand, every segment labelled controller (AT) or pilot (PI) | a controller segment with at least one instruction value, followed in the same recording within 6 s by a pilot segment; test split: 476 exchanges | all methods on the human transcripts; 30 exchanges labelled blind by the same three annotators (`annotation/real/`); drawn with seed 2029, half from the alerts and half from the passes of an interim rule variant (rules-1.0 plus a bare-number heuristic, removed before submission because it changed the frozen test results) |
 | ATCO2 test set 1h (CC BY-NC-SA 4.0) | one hour from Prague, Brno and Sion with human transcripts, no speaker labels | consecutive segments, roles by recording order | Whisper check on 40 exchanges; demo audio |
 
 The real corpora have no readback-error labels, so the annotators' majority label is the

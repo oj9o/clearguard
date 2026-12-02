@@ -13,12 +13,22 @@ reviewer decision in an audit trail.
 >
 > **Online demo:** https://clearguard-chi.vercel.app (rules and TF-IDF; see "Online demo").
 
-**Team:** Mouza Aldarmaki (individual project): design, implementation, data
-generator, evaluation, report and demo. Test-label check (30 pairs, labelled
-independently): Mouza Aldarmaki (annotator 1), Rashed Almheiri (annotator 2),
-Abdullah Aldarmaki (annotator 3); Fleiss' kappa 0.57, see `annotation/agreement.json`.
-The same three annotators labelled 30 real recorded exchanges; Fleiss' kappa 0.16,
-see `annotation/real/agreement.json`.
+## Team and contributions
+
+| Who | Contribution |
+|---|---|
+| Mouza Aldarmaki (individual project) | Problem, proposal, objectives and requirements; design decisions and the changes after feedback; ran the system and the experiments on macOS (full run, voice, ATCO2); organised the human label checks and labelled as annotator 1; reviewed the outputs, the documentation and the report |
+| Rashed Almheiri | Annotator 2 (30 generated pairs, 30 real exchanges) |
+| Abdullah Aldarmaki | Annotator 3 (30 generated pairs, 30 real exchanges) |
+
+**AI assistance.** The code, tests, data generator, evaluation scripts, web page,
+documentation and report draft were written with an AI assistant (Claude, Anthropic),
+directed and reviewed by Mouza Aldarmaki. The annotators' labels are their own; no
+label, result or recording in this repository was produced by the AI in place of a
+person or a measurement.
+
+Agreement: Fleiss' kappa 0.57 on the generated pairs (`annotation/agreement.json`)
+and 0.16 on the real exchanges (`annotation/real/agreement.json`).
 
 ## What it does
 
@@ -228,6 +238,16 @@ uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, m
 ```
 
 ## Tests
+
+`scripts/check_results.py` re-runs the evaluation in a temporary folder and fails if any
+count or score differs from `results/metrics.json` (or the data hashes changed). GitHub
+Actions runs it on every push after training the light models:
+
+```bash
+uv run clearguard train
+uv run python scripts/check_results.py   # "Results reproduce exactly for: val/rules, ..."
+```
+
 
 ```bash
 uv run pytest -q

@@ -126,6 +126,7 @@ def make_demo_sample(dest: Path, results_dir: Path, out_dir: Path, n: int = 12) 
     quiet = [r for r in rows if r.get("label_rules") == "correct"][: n - len(alerted)]
     picked = sorted(alerted + quiet, key=lambda r: r["pair_id"])
     out_dir = Path(out_dir)
+    shutil.rmtree(out_dir / "wav", ignore_errors=True)
     (out_dir / "wav").mkdir(parents=True, exist_ok=True)
     keep = ["pair_id", "instruction_id", "readback_id", "instruction", "readback", "instruction_values"]
     _write_csv(out_dir / "pairs.csv", [{k: r[k] for k in keep} for r in picked])

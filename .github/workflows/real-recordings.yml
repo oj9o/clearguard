@@ -29,6 +29,6 @@ jobs:
         run: |
           git config user.name "Mouza Aldarmaki"
           git config user.email "oj9o@users.noreply.github.com"
-          git add results/uwb_eval.json results/uwb_exchanges.csv results/real_recordings_log.txt annotation/real data/samples/uwb_demo
+          git add results/uwb_eval.json results/uwb_exchanges.csv results/REAL.md results/real_recordings_log.txt annotation/real data/samples/uwb_demo
           git commit -m "Real recordings (UWB-ATCC): evaluation, annotation workbooks and app sample [CI]" || echo "nothing to commit"
           git push
