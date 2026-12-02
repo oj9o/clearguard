@@ -233,9 +233,9 @@ def write_report(results_dir: Path, annotation_dir: Path) -> dict:
     if human:
         report["human_subset"] = human
         report["human_subset_note"] = (
-            "30 real exchanges drawn half from rules alerts and half from rules passes (seed 2029), labelled blind "
-            "by three annotators; items without a majority label are left out. Because the sample is stratified on "
-            "the rules' decision, these are estimates on the sample, not on all exchanges.")
+            "30 real exchanges drawn (seed 2029) half from the alerts and half from the passes of an interim rule "
+            "variant, labelled blind by three annotators; items without a majority label are left out. Because the "
+            "sample is stratified, these are estimates on the sample, not on all exchanges.")
     path.write_text(json.dumps(report, indent=2) + "\n")
     agree_path = annotation_dir / "agreement.json"
     agree = json.loads(agree_path.read_text()) if agree_path.exists() else None

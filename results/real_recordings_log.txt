@@ -1,46 +1,46 @@
-== ClearGuard real recordings (UWB-ATCC): Wed Dec  2 17:44:12 UTC 2026
+== ClearGuard real recordings (UWB-ATCC): Wed Dec  2 17:44:03 UTC 2026
 Downloading cpython-3.12.16-linux-x86_64-gnu (download) (33.2MiB)
  Downloaded cpython-3.12.16-linux-x86_64-gnu (download)
 Using CPython 3.12.16
 Creating virtual environment at: .venv
-Resolved 116 packages in 357ms
+Resolved 116 packages in 543ms
    Building clearguard @ file:///home/runner/work/clearguard/clearguard
-Downloading nvidia-cudnn-cu13 (495.1MiB)
+Downloading nvidia-cusolver (217.4MiB)
+Downloading nvidia-nvjitlink (44.5MiB)
+Downloading cuda-bindings (8.0MiB)
+Downloading sympy (6.0MiB)
+Downloading nvidia-cuda-cccl (3.9MiB)
+Downloading tokenizers (3.2MiB)
+Downloading networkx (2.0MiB)
+Downloading pygments (1.2MiB)
+Downloading triton (272.4MiB)
 Downloading nvidia-cuda-runtime (2.2MiB)
+Downloading scipy (33.7MiB)
+Downloading numpy (15.0MiB)
+Downloading nvidia-cuda-cupti (11.4MiB)
+Downloading nvidia-nvshmem-cu13 (129.1MiB)
+Downloading torch (514.2MiB)
+Downloading transformers (12.9MiB)
+Downloading scikit-learn (8.7MiB)
+Downloading hf-xet (4.1MiB)
+Downloading nvidia-cuda-nvrtc (44.8MiB)
 Downloading pydantic-core (2.2MiB)
 Downloading nvidia-cufile (1.3MiB)
-Downloading pygments (1.2MiB)
-Downloading nvidia-nvshmem-cu13 (129.1MiB)
-Downloading numpy (15.0MiB)
-Downloading pyarrow (52.5MiB)
-Downloading cuda-bindings (8.0MiB)
-Downloading nvidia-cuda-nvrtc (44.8MiB)
-Downloading sympy (6.0MiB)
-Downloading nvidia-nvjitlink (44.5MiB)
-Downloading hf-xet (4.1MiB)
-Downloading tokenizers (3.2MiB)
-Downloading nvidia-cuda-cccl (3.9MiB)
-Downloading networkx (2.0MiB)
-Downloading torch (514.2MiB)
-Downloading scipy (33.7MiB)
-Downloading nvidia-cuda-cupti (11.4MiB)
-Downloading nvidia-nccl-cu13 (206.0MiB)
-Downloading scikit-learn (8.7MiB)
 Downloading nvidia-cusparse (144.0MiB)
-Downloading nvidia-cublas (386.1MiB)
 Downloading nvidia-cufft (208.1MiB)
-Downloading triton (272.4MiB)
+Downloading nvidia-cudnn-cu13 (495.1MiB)
+Downloading nvidia-cublas (386.1MiB)
 Downloading nvidia-cusparselt-cu13 (162.3MiB)
-Downloading nvidia-cusolver (217.4MiB)
-Downloading transformers (12.9MiB)
+Downloading pyarrow (52.5MiB)
+Downloading nvidia-nccl-cu13 (206.0MiB)
  Downloaded pygments
  Downloaded nvidia-cufile
  Downloaded pydantic-core
  Downloaded networkx
  Downloaded nvidia-cuda-runtime
  Downloaded tokenizers
- Downloaded hf-xet
  Downloaded nvidia-cuda-cccl
+ Downloaded hf-xet
  Downloaded sympy
  Downloaded cuda-bindings
  Downloaded scikit-learn
@@ -62,8 +62,8 @@ Downloading transformers (12.9MiB)
  Downloaded triton
  Downloaded nvidia-cudnn-cu13
  Downloaded torch
-Prepared 77 packages in 46.54s
-Installed 77 packages in 801ms
+Prepared 77 packages in 51.98s
+Installed 77 packages in 4.25s
  + annotated-doc==0.0.7
  + annotated-types==0.8.0
  + anyio==4.16.0
@@ -148,31 +148,31 @@ TF-IDF + LR, validation scores per C:
   C=4.0   recall 0.743 precision 0.619 f1 0.676
   C=16.0  recall 0.753 precision 0.631 f1 0.687
 Saved tfidf-lr-C16-2ab1e92e (chosen on validation F1)
-Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 16113.97it/s]
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights: 100%|██████████| 100/100 [00:00<00:00, 13308.07it/s]
 [transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
 Key                     | Status     | 
 ------------------------+------------+-
 vocab_transform.bias    | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
 vocab_transform.weight  | UNEXPECTED | 
 vocab_layer_norm.bias   | UNEXPECTED | 
 vocab_projector.bias    | UNEXPECTED | 
-vocab_layer_norm.weight | UNEXPECTED | 
-classifier.bias         | MISSING    | 
 pre_classifier.bias     | MISSING    | 
-pre_classifier.weight   | MISSING    | 
 classifier.weight       | MISSING    | 
+classifier.bias         | MISSING    | 
+pre_classifier.weight   | MISSING    | 
 
 Notes:
 - UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
 - MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
 epoch 1: val recall 0.953 precision 0.917
-Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00, 12.56it/s]
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00, 11.57it/s]
 epoch 2: val recall 0.983 precision 1.000
-Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  2.06it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  2.06it/s]
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:02<00:00,  2.50s/it]Writing model shards: 100%|██████████| 1/1 [00:02<00:00,  2.50s/it]
 Saved distilbert-e2-lr5e-05-seed7102 on cpu
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 Saved 476 real controller-pilot exchanges in /home/runner/work/clearguard/clearguard/data/uwb
-Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 20615.70it/s]
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 19681.79it/s]
 {
   "exchanges": 476,
   "source": "UWB-ATCC test split, human transcripts",
