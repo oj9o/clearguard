@@ -533,7 +533,7 @@ function scopeInit() {
 
 
 
-const TELEPHONY = {"emirates": "UAE", "etihad": "ETD", "speedbird": "BAW", "lufthansa": "DLH", "delta": "DAL", "united": "UAL", "qatari": "QTR", "saudia": "SVA", "turkish": "THY", "gulf air": "GFA", "oman air": "OMA", "sky dubai": "FDB", "shamrock": "EIN", "air india": "AIC", "ryan air": "RYR", "ryanair": "RYR", "easy": "EZY", "wizz air": "WZZ", "swiss": "SWR", "air france": "AFR", "klm": "KLM", "austrian": "AUA", "eurowings": "EWG", "csa": "CSA", "time air": "TMA"};
+const TELEPHONY = {"emirates": "UAE", "etihad": "ETD", "speedbird": "BAW", "lufthansa": "DLH", "delta": "DAL", "united": "UAL", "qatari": "QTR", "turkish": "THY", "gulf air": "GFA", "oman air": "OMA", "sky dubai": "FDB", "shamrock": "EIN", "air india": "AIC", "ryan air": "RYR", "ryanair": "RYR", "easy": "EZY", "wizz air": "WZZ", "swiss": "SWR", "air france": "AFR", "klm": "KLM", "austrian": "AUA", "eurowings": "EWG", "csa": "CSA", "time air": "TMA"};
 const DIGITS = { zero: "0", oh: "0", one: "1", two: "2", three: "3", tree: "3", four: "4", five: "5", fife: "5",
   six: "6", seven: "7", eight: "8", nine: "9", niner: "9" };
 function callsignFromSpeech(sentence) {
@@ -552,7 +552,7 @@ function callsignFromSpeech(sentence) {
 // ---- Aircraft card: operator inferred from the spoken call sign ----
 const OPERATORS = { UAE: ["Emirates", "UAE"], ETD: ["Etihad Airways", "UAE"], FDB: ["flydubai", "UAE"],
   BAW: ["British Airways", "United Kingdom"], DLH: ["Lufthansa", "Germany"], DAL: ["Delta Air Lines", "United States"],
-  UAL: ["United Airlines", "United States"], QTR: ["Qatar Airways", "Qatar"], SVA: ["Saudia", "Saudi Arabia"],
+  UAL: ["United Airlines", "United States"], QTR: ["Qatar Airways", "Qatar"],
   THY: ["Turkish Airlines", "Türkiye"], GFA: ["Gulf Air", "Bahrain"], OMA: ["Oman Air", "Oman"],
   EIN: ["Aer Lingus", "Ireland"], AIC: ["Air India", "India"], RYR: ["Ryanair", "Ireland"], EZY: ["easyJet", "United Kingdom"],
   WZZ: ["Wizz Air", "Hungary"], SWR: ["Swiss", "Switzerland"], AFR: ["Air France", "France"], KLM: ["KLM", "Netherlands"],
