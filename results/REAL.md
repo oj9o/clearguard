@@ -20,4 +20,4 @@ Fleiss' kappa 0.155; all three agree on 9/30; 5 items have no majority and are l
 | tfidf_lr | 92.9% (13/14) | 56.5% (13/23) |
 | distilbert_rules | 92.9% (13/14) | 65.0% (13/20) |
 
-30 real exchanges drawn half from rules alerts and half from rules passes (seed 2029), labelled blind by three annotators; items without a majority label are left out. Because the sample is stratified on the rules' decision, these are estimates on the sample, not on all exchanges.
+30 real exchanges drawn (seed 2029) half from the alerts and half from the passes of an interim rule variant, labelled blind by three annotators; items without a majority label are left out. Because the sample is stratified, these are estimates on the sample, not on all exchanges.
