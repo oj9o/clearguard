@@ -281,13 +281,14 @@ uv run python scripts/check_results.py   # "Results reproduce exactly for: val/r
 uv run pytest -q
 ```
 
-86 tests: number normalisation, value extraction, rule decisions, generator
+93 tests: number normalisation, value extraction, rule decisions, generator
 reproducibility and leakage checks (no template, airline or pair shared
 between splits; frozen files match their hashes), metrics and kappa, the API
 contract (validation errors including blank text, 404/409, idempotent review and
 its history, nothing stored on failure), the audit store under 8 concurrent
-threads, the CLI, the results check (it fails when one number changes), the
-intervals and ablation file, annotation workbooks, real-corpus pairing and scoring (UWB-ATCC ids, speaker roles, stratified sampling), voice input (WAV decoding and the transcription endpoint with a stand-in model), and an end-to-end replay (pair → alert →
+threads, the CLI, the evaluation on a small sample, the session library, the
+"cannot verify" state, the results check (it fails when one number changes),
+the intervals and ablation file, annotation workbooks, real-corpus pairing and scoring (UWB-ATCC ids, speaker roles, stratified sampling), voice input (WAV decoding and the transcription endpoint with a stand-in model), and an end-to-end replay (pair → alert →
 correction → audit trail survives a restart). GitHub Actions runs the tests on
 every push (`.github/workflows/tests.yml`).
 
@@ -339,7 +340,8 @@ tests/             pytest suite
 | 30 Nov 2026 | macOS 27.2.1, Apple M5 | 3.14.7 | `scripts/voice_check.sh`: 62 tests passed, spoken pair and 40-pair voice evaluation; log in `results/voice_run_log.txt` |
 | 30 Nov 2026 | macOS 27.2.1, Apple M5 | 3.14.7 | `scripts/real_radio.sh`: ATCO2 download and 40-exchange Whisper check; log in `results/real_radio_log.txt` |
 | 1 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU) | 3.12 | `scripts/ci_real_recordings.sh`: DistilBERT trained on CPU, UWB-ATCC download and evaluation, 11 min; log in `results/real_recordings_log.txt` |
-| 4 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU) | 3.12 | `tests.yml`: `uv sync --locked`, 86 tests passed, TF-IDF trained, `check_results.py` (Table 1 rules and TF-IDF rows reproduce exactly) and `uncertainty.py --check` |
+| 4 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU) | 3.12 | `tests.yml`: `uv sync --locked`, 93 tests passed, TF-IDF trained, `check_results.py` (Table 1 rules and TF-IDF rows reproduce exactly) and `uncertainty.py --check` |
+| 4 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU), 3 jobs | 3.12 | `seeds.yml`: DistilBERT trained with seeds 7102, 1 and 2 and scored alone and with the rule override; `results/distilbert_seeds.json` |
 | 1 Dec 2026 | Vercel (serverless Python) | Vercel default | online demo, rules and TF-IDF |
 
 ## References
