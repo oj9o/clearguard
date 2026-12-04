@@ -1,0 +1,282 @@
+{
+  "note": "Computed from committed prediction files only. tfidf_rules is a post-hoc ablation.",
+  "real_annotated": {
+    "distilbert_rules": {
+      "fn": 1,
+      "fp": 7,
+      "n": 25,
+      "precision": 0.65,
+      "precision_ci": [
+        0.4329,
+        0.8188
+      ],
+      "recall": 0.9286,
+      "recall_ci": [
+        0.6853,
+        0.9873
+      ],
+      "tn": 4,
+      "tp": 13
+    },
+    "excluded_no_majority": 5,
+    "mcnemar": {
+      "distilbert_rules vs rules": {
+        "false_alert_p": 0.125,
+        "recall_p": 0.25
+      },
+      "distilbert_rules vs tfidf_rules": {
+        "false_alert_p": 0.25,
+        "recall_p": 1.0
+      },
+      "tfidf_rules vs tfidf_lr": {
+        "false_alert_p": 1.0,
+        "recall_p": 1.0
+      }
+    },
+    "pairs": 25,
+    "rules": {
+      "fn": 4,
+      "fp": 2,
+      "n": 25,
+      "precision": 0.8333,
+      "precision_ci": [
+        0.552,
+        0.953
+      ],
+      "recall": 0.7143,
+      "recall_ci": [
+        0.4535,
+        0.8828
+      ],
+      "tn": 9,
+      "tp": 10
+    },
+    "tfidf_lr": {
+      "fn": 1,
+      "fp": 10,
+      "n": 25,
+      "precision": 0.5652,
+      "precision_ci": [
+        0.3681,
+        0.7437
+      ],
+      "recall": 0.9286,
+      "recall_ci": [
+        0.6853,
+        0.9873
+      ],
+      "tn": 1,
+      "tp": 13
+    },
+    "tfidf_rules": {
+      "fn": 1,
+      "fp": 10,
+      "n": 25,
+      "precision": 0.5652,
+      "precision_ci": [
+        0.3681,
+        0.7437
+      ],
+      "recall": 0.9286,
+      "recall_ci": [
+        0.6853,
+        0.9873
+      ],
+      "tn": 1,
+      "tp": 13
+    }
+  },
+  "test": {
+    "distilbert_rules": {
+      "fn": 7,
+      "fp": 39,
+      "n": 400,
+      "precision": 0.8319,
+      "precision_ci": [
+        0.7785,
+        0.8745
+      ],
+      "recall": 0.965,
+      "recall_ci": [
+        0.9295,
+        0.9829
+      ],
+      "tn": 161,
+      "tp": 193
+    },
+    "mcnemar": {
+      "distilbert_rules vs rules": {
+        "false_alert_p": 1.0,
+        "recall_p": 0.0
+      },
+      "distilbert_rules vs tfidf_rules": {
+        "false_alert_p": 0.0,
+        "recall_p": 0.2101
+      },
+      "tfidf_rules vs tfidf_lr": {
+        "false_alert_p": 1.0,
+        "recall_p": 0.0
+      }
+    },
+    "rules": {
+      "fn": 33,
+      "fp": 40,
+      "n": 400,
+      "precision": 0.8068,
+      "precision_ci": [
+        0.7476,
+        0.8548
+      ],
+      "recall": 0.835,
+      "recall_ci": [
+        0.7773,
+        0.88
+      ],
+      "tn": 160,
+      "tp": 167
+    },
+    "tfidf_lr": {
+      "fn": 46,
+      "fp": 124,
+      "n": 400,
+      "precision": 0.554,
+      "precision_ci": [
+        0.4952,
+        0.6113
+      ],
+      "recall": 0.77,
+      "recall_ci": [
+        0.7069,
+        0.8229
+      ],
+      "tn": 76,
+      "tp": 154
+    },
+    "tfidf_rules": {
+      "fn": 13,
+      "fp": 124,
+      "n": 400,
+      "precision": 0.6013,
+      "precision_ci": [
+        0.546,
+        0.6541
+      ],
+      "recall": 0.935,
+      "recall_ci": [
+        0.892,
+        0.9616
+      ],
+      "tn": 76,
+      "tp": 187
+    }
+  },
+  "voice_same_pairs": {
+    "pairs": 40,
+    "spoken": {
+      "distilbert_rules": {
+        "fn": 0,
+        "fp": 9,
+        "n": 40,
+        "precision": 0.6897,
+        "precision_ci": [
+          0.5077,
+          0.8272
+        ],
+        "recall": 1.0,
+        "recall_ci": [
+          0.8389,
+          1.0
+        ],
+        "tn": 11,
+        "tp": 20
+      },
+      "rules": {
+        "fn": 5,
+        "fp": 9,
+        "n": 40,
+        "precision": 0.625,
+        "precision_ci": [
+          0.4271,
+          0.7884
+        ],
+        "recall": 0.75,
+        "recall_ci": [
+          0.5313,
+          0.8881
+        ],
+        "tn": 11,
+        "tp": 15
+      },
+      "tfidf_lr": {
+        "fn": 4,
+        "fp": 15,
+        "n": 40,
+        "precision": 0.5161,
+        "precision_ci": [
+          0.3484,
+          0.6803
+        ],
+        "recall": 0.8,
+        "recall_ci": [
+          0.584,
+          0.9193
+        ],
+        "tn": 5,
+        "tp": 16
+      }
+    },
+    "typed": {
+      "distilbert_rules": {
+        "fn": 0,
+        "fp": 5,
+        "n": 40,
+        "precision": 0.8,
+        "precision_ci": [
+          0.6087,
+          0.9114
+        ],
+        "recall": 1.0,
+        "recall_ci": [
+          0.8389,
+          1.0
+        ],
+        "tn": 15,
+        "tp": 20
+      },
+      "rules": {
+        "fn": 3,
+        "fp": 6,
+        "n": 40,
+        "precision": 0.7391,
+        "precision_ci": [
+          0.5353,
+          0.8745
+        ],
+        "recall": 0.85,
+        "recall_ci": [
+          0.6396,
+          0.9476
+        ],
+        "tn": 14,
+        "tp": 17
+      },
+      "tfidf_lr": {
+        "fn": 4,
+        "fp": 17,
+        "n": 40,
+        "precision": 0.4848,
+        "precision_ci": [
+          0.325,
+          0.6478
+        ],
+        "recall": 0.8,
+        "recall_ci": [
+          0.584,
+          0.9193
+        ],
+        "tn": 3,
+        "tp": 16
+      }
+    }
+  }
+}

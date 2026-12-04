@@ -5,10 +5,13 @@
   tests how far surface patterns alone can go.
 * DistilBERT (see bert.py) is optional and needs PyTorch.
 
-Both are combined with the rules in `hybrid_label`: when the rules find a value
-that is clearly read back differently (both values extracted and different),
-that evidence overrides the model. Otherwise the model decides, which helps
-when unusual wording stops the rules from finding a value.
+DistilBERT is combined with the rules in `hybrid_label`: when the rules find a
+value that is clearly read back differently (both values extracted and
+different), that evidence overrides the model. Otherwise the model decides,
+which helps when unusual wording stops the rules from finding a value. TF-IDF is
+served bare; results/uncertainty.json also scores TF-IDF with the same override
+(a post-hoc ablation), so the effect of the override and of the model can be
+told apart.
 """
 
 from __future__ import annotations
@@ -17,7 +20,6 @@ import hashlib
 from pathlib import Path
 
 import joblib
-import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
@@ -107,7 +109,3 @@ def hybrid_label(model_label: str, rules_result: CheckResult) -> str:
         return "incorrect_value"
     return model_label
 
-
-def softmax(x: np.ndarray) -> np.ndarray:
-    e = np.exp(x - x.max(axis=-1, keepdims=True))
-    return e / e.sum(axis=-1, keepdims=True)

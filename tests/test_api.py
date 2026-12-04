@@ -34,6 +34,7 @@ def test_check_is_stored_with_evidence(client):
 def test_invalid_input_is_rejected_and_not_stored(client):
     assert client.post("/api/checks", json={"instruction": "", "readback": "x"}).status_code == 422
     assert client.post("/api/checks", json={**WRONG, "method": "magic"}).status_code == 422
+    assert client.post("/api/checks", json={"instruction": "     ", "readback": "   "}).status_code == 422
     assert client.get("/api/health").json()["checks"] == 0
 
 
@@ -129,3 +130,15 @@ def test_case_recordings_are_used_when_present(client):
     finally:
         if created:
             rec.unlink()
+
+
+def test_review_history_keeps_every_distinct_decision(client):
+    cid = client.post("/api/checks", json=WRONG).json()["id"]
+    first = {"reviewer": "A", "decision": "confirm"}
+    assert client.put(f"/api/checks/{cid}/review", json=first).status_code == 200
+    assert client.put(f"/api/checks/{cid}/review", json=first).status_code == 200
+    second = {"reviewer": "B", "decision": "correct", "corrected_label": "incomplete"}
+    assert client.put(f"/api/checks/{cid}/review", json=second).status_code == 200
+    history = client.get(f"/api/checks/{cid}/reviews").json()
+    assert [(h["reviewer"], h["final_label"]) for h in history] == [("A", "incorrect_value"), ("B", "incomplete")]
+    assert client.get("/api/checks/9999/reviews").status_code == 404

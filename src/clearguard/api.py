@@ -5,6 +5,7 @@ API contract
   GET  /api/checks?status=...      history (all | open | reviewed)
   GET  /api/checks/{id}            one stored check with its review
   PUT  /api/checks/{id}/review     confirm or correct a result (idempotent)
+  GET  /api/checks/{id}/reviews    every distinct decision on a check, oldest first
   GET  /api/methods                which methods are available on this machine
   GET  /api/examples               sample pairs for the demo
   GET  /api/health                 versions and counts
@@ -13,8 +14,8 @@ API contract
   GET  /api/sessions/{id}          one session, paired into instruction/readback exchanges
   GET  /api/radio/{segment}.wav    real-radio audio segment (ATCO2, if downloaded)
 
-Failure behaviour: invalid input -> 422, unknown check -> 404, method not
-installed/trained -> 409. A failed request writes nothing to the database.
+Failure behaviour: invalid input (including blank text) -> 422, unknown check -> 404,
+method not installed/trained -> 409. A failed request writes nothing to the database.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import __version__
 from .db import AuditStore
@@ -45,12 +46,14 @@ AUDIO_TYPES = {".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav", "
 
 
 class CheckRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # "   " becomes "" and fails min_length: 422
     instruction: str = Field(min_length=3, max_length=500, description="Controller transmission")
     readback: str = Field(min_length=1, max_length=500, description="Pilot readback")
     method: Literal["rules", "tfidf_lr", "distilbert_rules"] = "rules"
 
 
 class ReviewRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     reviewer: str = Field(min_length=1, max_length=80)
     decision: Literal["confirm", "correct"]
     corrected_label: Literal["correct", "incorrect_value", "incomplete"] | None = None
@@ -88,7 +91,8 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "version": __version__, "database": db_path, **store.counts()}
+        return {"status": "ok", "version": __version__, "database": db_path,
+                "demo_note": os.environ.get("CLEARGUARD_DEMO_NOTE", ""), **store.counts()}
 
     @app.get("/api/methods")
     def methods():
@@ -223,6 +227,12 @@ def create_app(db_path: str | None = None, model_dir: str | None = None,
         assert final in LABELS
         store.set_review(check_id, req.reviewer, req.decision, final, req.note)
         return store.get(check_id)
+
+    @app.get("/api/checks/{check_id}/reviews")
+    def review_history(check_id: int):
+        if store.get(check_id) is None:
+            raise HTTPException(status_code=404, detail="Check not found")
+        return store.review_history(check_id)
 
     @app.get("/", include_in_schema=False)
     def index():

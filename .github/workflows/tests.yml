@@ -13,12 +13,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: uv sync
+        run: uv sync --locked   # fails if uv.lock is out of date
       - name: Run tests (synthetic fixtures only)
         run: uv run pytest -q
-      - name: Train and evaluate the light models
-        run: |
-          uv run clearguard train
-          uv run clearguard evaluate
+      - name: Train the light models
+        run: uv run clearguard train
       - name: Check the committed results reproduce exactly
         run: uv run python scripts/check_results.py
+      - name: Check the intervals and ablation match the committed predictions
+        run: uv run python scripts/uncertainty.py --check

@@ -1,14 +1,21 @@
 """SQLite audit trail: every check and every reviewer decision is stored.
 
 Tables
-  checks   one row per verification request (inputs, method, model version, result)
-  reviews  at most one row per check: the reviewer confirms or corrects the label
+  checks         one row per verification request (inputs, method, model version, result)
+  reviews        the current decision for a check: the reviewer confirms or corrects the label
+  review_events  append-only history of every distinct decision, so a later review never
+                 erases an earlier one
+
+One connection is shared by the API's worker threads, so every statement runs under a lock
+and every write is one transaction: concurrent requests cannot interleave, and a request
+that fails writes nothing.
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,6 +41,15 @@ CREATE TABLE IF NOT EXISTS reviews (
     final_label TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS review_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    check_id INTEGER NOT NULL REFERENCES checks(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    reviewer TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('confirm', 'correct')),
+    final_label TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT ''
+);
 """
 
 
@@ -48,35 +64,59 @@ class AuditStore:
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(self.path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA foreign_keys = ON")
-        self.conn.executescript(SCHEMA)
+        self._lock = threading.RLock()
+        with self._lock:
+            self.conn.execute("PRAGMA foreign_keys = ON")
+            if self.path != ":memory:":
+                self.conn.execute("PRAGMA journal_mode = WAL")
+            self.conn.executescript(SCHEMA)
 
     def add_check(self, instruction: str, readback: str, method: str, model_version: str, result: dict) -> int:
-        cur = self.conn.execute(
-            "INSERT INTO checks (created_at, instruction, readback, method, model_version, label, alert,"
-            " confidence, reason, evidence_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                _now(), instruction, readback, method, model_version, result["label"],
-                int(result["alert"]), result.get("confidence"), result["reason"],
-                json.dumps(result["evidence"]),
-            ),
-        )
-        self.conn.commit()
-        return int(cur.lastrowid)
+        with self._lock, self.conn:  # commit on success, roll back on error
+            cur = self.conn.execute(
+                "INSERT INTO checks (created_at, instruction, readback, method, model_version, label, alert,"
+                " confidence, reason, evidence_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    _now(), instruction, readback, method, model_version, result["label"],
+                    int(result["alert"]), result.get("confidence"), result["reason"],
+                    json.dumps(result["evidence"]),
+                ),
+            )
+            return int(cur.lastrowid)
 
     def set_review(self, check_id: int, reviewer: str, decision: str, final_label: str, note: str) -> None:
-        # Upsert: sending the same review twice leaves the same state (idempotent PUT).
-        self.conn.execute(
-            "INSERT INTO reviews (check_id, updated_at, reviewer, decision, final_label, note)"
-            " VALUES (?, ?, ?, ?, ?, ?)"
-            " ON CONFLICT(check_id) DO UPDATE SET updated_at=excluded.updated_at, reviewer=excluded.reviewer,"
-            " decision=excluded.decision, final_label=excluded.final_label, note=excluded.note",
-            (check_id, _now(), reviewer, decision, final_label, note),
-        )
-        self.conn.commit()
+        # The history gains a row only when the decision differs from the latest one, and the current
+        # state is an upsert, so sending the same review twice leaves the same state (idempotent PUT).
+        now = _now()
+        with self._lock, self.conn:
+            last = self.conn.execute(
+                "SELECT reviewer, decision, final_label, note FROM review_events"
+                " WHERE check_id = ? ORDER BY id DESC LIMIT 1", (check_id,),
+            ).fetchone()
+            if last is None or tuple(last) != (reviewer, decision, final_label, note):
+                self.conn.execute(
+                    "INSERT INTO review_events (check_id, created_at, reviewer, decision, final_label, note)"
+                    " VALUES (?, ?, ?, ?, ?, ?)", (check_id, now, reviewer, decision, final_label, note),
+                )
+            self.conn.execute(
+                "INSERT INTO reviews (check_id, updated_at, reviewer, decision, final_label, note)"
+                " VALUES (?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(check_id) DO UPDATE SET updated_at=excluded.updated_at, reviewer=excluded.reviewer,"
+                " decision=excluded.decision, final_label=excluded.final_label, note=excluded.note",
+                (check_id, now, reviewer, decision, final_label, note),
+            )
+
+    def review_history(self, check_id: int) -> list[dict]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT created_at, reviewer, decision, final_label, note FROM review_events"
+                " WHERE check_id = ? ORDER BY id", (check_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
 
     def get(self, check_id: int) -> dict | None:
-        row = self.conn.execute(_SELECT + " WHERE c.id = ?", (check_id,)).fetchone()
+        with self._lock:
+            row = self.conn.execute(_SELECT + " WHERE c.id = ?", (check_id,)).fetchone()
         return _row(row) if row else None
 
     def list(self, status: str = "all", limit: int = 100) -> list[dict]:
@@ -85,15 +125,17 @@ class AuditStore:
             "open": " WHERE c.alert = 1 AND r.check_id IS NULL",
             "reviewed": " WHERE r.check_id IS NOT NULL",
         }[status]
-        rows = self.conn.execute(_SELECT + where + " ORDER BY c.id DESC LIMIT ?", (limit,)).fetchall()
+        with self._lock:
+            rows = self.conn.execute(_SELECT + where + " ORDER BY c.id DESC LIMIT ?", (limit,)).fetchall()
         return [_row(r) for r in rows]
 
     def counts(self) -> dict:
-        q = self.conn.execute(
-            "SELECT COUNT(*), SUM(c.alert), SUM(CASE WHEN c.alert = 1 AND r.check_id IS NULL THEN 1 ELSE 0 END),"
-            " SUM(CASE WHEN r.decision = 'correct' THEN 1 ELSE 0 END)"
-            " FROM checks c LEFT JOIN reviews r ON r.check_id = c.id"
-        ).fetchone()
+        with self._lock:
+            q = self.conn.execute(
+                "SELECT COUNT(*), SUM(c.alert), SUM(CASE WHEN c.alert = 1 AND r.check_id IS NULL THEN 1 ELSE 0 END),"
+                " SUM(CASE WHEN r.decision = 'correct' THEN 1 ELSE 0 END)"
+                " FROM checks c LEFT JOIN reviews r ON r.check_id = c.id"
+            ).fetchone()
         return {"checks": q[0] or 0, "alerts": q[1] or 0, "open_alerts": q[2] or 0, "corrections": q[3] or 0}
 
 

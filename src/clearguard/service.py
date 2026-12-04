@@ -70,7 +70,7 @@ class Checker:
         elif method == "distilbert_rules":
             model = self.distilbert()
             if model is None:
-                raise LookupError("DistilBERT is not installed or trained. See README, section DistilBERT.")
+                raise LookupError("DistilBERT is not installed or trained. See README, section Install (Optional DistilBERT model).")
             probs = model.predict_proba([(instruction, readback)])[0]
             version = model.version
             label = hybrid_label(max(probs, key=probs.get), result)

@@ -271,7 +271,10 @@ def main(argv=None):
     v.set_defaults(func=cmd_serve)
 
     args = p.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except LookupError as exc:  # a method that is not installed or trained: a message, not a traceback
+        raise SystemExit(f"error: {exc}") from None
 
 
 if __name__ == "__main__":

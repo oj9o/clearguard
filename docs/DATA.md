@@ -1,8 +1,9 @@
 # How the data is made
 
-ClearGuard does not use real radio recordings. Real recordings are licence-restricted, and no public
-corpus labels whether a readback matches its instruction. Instead, `clearguard generate` writes
-synthetic pairs whose label is known by construction. This page explains how, and what the data can
+Training and model selection use synthetic data only: no public corpus labels whether a readback
+matches its instruction, so `clearguard generate` writes pairs whose label is known by construction.
+Real recordings (ATCO2, UWB-ATCC) are used only for testing; see "Real recorded radio (test only)"
+below. This page explains how, and what the data can
 and cannot show.
 
 ## Steps for one pair
@@ -56,7 +57,10 @@ test fails if they change. `clearguard generate` (seed 7102) recreates them byte
 ## Real recorded radio (test only)
 
 Two public corpora of real controller-pilot radio are used to test the methods; neither is
-used for training or for choosing any setting.
+used for training or for choosing any model setting. One exception, disclosed here and in the
+README: 11 airline call-sign spellings heard in ATCO2 were added to the rules' lexicon before the
+UWB-ATCC evaluation (without them the rules alert on 45.6% instead of 55.5% of UWB-ATCC exchanges,
+and one of the 25 annotated alerts changes).
 
 | Corpus | What it is | How exchanges are formed | Used for |
 |---|---|---|---|
@@ -64,7 +68,8 @@ used for training or for choosing any setting.
 | ATCO2 test set 1h (CC BY-NC-SA 4.0) | one hour from Prague, Brno and Sion with human transcripts, no speaker labels | consecutive segments, roles by recording order | Whisper check on 40 exchanges; demo audio |
 
 The real corpora have no readback-error labels, so the annotators' majority label is the
-reference. Agreement on real speech was low (Fleiss' kappa 0.16, against 0.57 on generated
+reference. Five of the 30 exchanges had no majority (three different labels) and are left out,
+so the real-radio scores use 25 exchanges. Agreement on real speech was low (Fleiss' kappa 0.16, against 0.57 on generated
 pairs): pilots shorten call signs and some transcripts are cut off, which non-expert annotators
 judge differently. Twelve exchanges from each corpus are kept in `data/samples/` so the app can
 play real audio without a download.
