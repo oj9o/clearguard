@@ -49,7 +49,7 @@ web page: label, evidence table, reviewer confirm/correct  →  SQLite audit tra
 | Tested on | macOS 27.2.1 on Apple M5 with Python 3.14.7, and Ubuntu 22.04 with Python 3.13 (see "Tested runs") |
 | Python | 3.10 or newer |
 | Package manager | [uv](https://docs.astral.sh/uv/) (recommended) or pip |
-| Hardware | Any laptop. Rules and TF-IDF need no GPU (training < 10 s). DistilBERT (optional) runs on CPU, Apple-silicon GPU (MPS) or CUDA |
+| Hardware | Any laptop. Rules and TF-IDF need no GPU (training about 10–20 s on a laptop CPU). DistilBERT (optional) runs on CPU, Apple-silicon GPU (MPS) or CUDA; on Linux `uv sync --extra bert` installs the CUDA build of PyTorch (about 3 GB). On a CPU-only Linux machine install the CPU build first: `uv pip install torch --index-url https://download.pytorch.org/whl/cpu`. CPU training takes about 4 minutes per epoch |
 | Data | Included: generated data in `data/generated/` (no licence restrictions) and two 12-exchange samples of real recordings in `data/samples/` (ATCO2, UWB-ATCC; CC BY-NC-SA 4.0). The full real corpora are downloaded by the commands in "Real radio" |
 | External services / paid APIs | None. Everything runs locally; no API keys |
 | Internet | Only for installing packages and, for the optional parts, downloading `distilbert-base-uncased`, Whisper and the real-radio corpora from Hugging Face (no account or token needed) |
@@ -57,7 +57,7 @@ web page: label, evidence table, reviewer confirm/correct  →  SQLite audit tra
 ## Install
 
 ```bash
-git clone <repository-url> clearguard
+git clone https://github.com/oj9o/clearguard.git
 cd clearguard
 uv sync                      # creates .venv and installs ClearGuard with test tools
 ```
@@ -75,6 +75,8 @@ Optional DistilBERT model:
 ```bash
 uv sync --extra bert
 ```
+
+Voice input and the real-radio sessions download Whisper (`openai/whisper-small.en`, about 1 GB) on first use.
 
 ## Run the app
 
@@ -140,7 +142,15 @@ uv run clearguard uwb-fetch             # test split → data/uwb/ (only paired 
 uv run clearguard uwb-eval              # all methods → results/uwb_exchanges.csv, results/uwb_eval.json
 uv run clearguard uwb-sheets            # 30 blind real exchanges → annotation/real/sheets/
 uv run clearguard agreement --annotation annotation/real   # after the three workbooks are in annotation/real/completed/
+uv run clearguard uwb-demo              # copies 12 exchanges with audio to data/samples/uwb_demo/ for the app
 ```
+
+Disclosure: the airline lexicon in `src/clearguard/phraseology.py` includes 11 call-sign spellings
+for 10 airlines heard in the ATCO2 recordings (Ryanair, easyJet, Wizz Air, Swiss, Air France, KLM,
+Austrian, Eurowings, CSA, Time Air), added before the UWB-ATCC evaluation. ATCO2 is a different corpus
+from UWB-ATCC. Without these names the rules raise an alert on 45.6% of the 476 UWB-ATCC exchanges
+instead of 55.5%; on the 25 annotated ones one alert changes (rules recall 10/14 becomes 9/14,
+precision 10/12 becomes 9/11).
 
 The same steps run in GitHub Actions (`.github/workflows/real-recordings.yml`,
 `scripts/ci_real_recordings.sh`, about 11 minutes on `ubuntu-latest`), which
@@ -184,13 +194,16 @@ uv run clearguard check "Emirates four one two, climb flight level two seven zer
 
 ## Configuration
 
-No configuration is needed. To change where files go, copy `.env.example` and
-set the variables in your shell:
+No configuration is needed. To change where files go, export these variables in your
+shell (`.env.example` lists them; nothing reads a `.env` file):
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `CLEARGUARD_DB` | `var/clearguard.sqlite` | audit-trail database (created automatically, not committed) |
 | `CLEARGUARD_MODEL_DIR` | `models` | trained model files |
+| `CLEARGUARD_WHISPER_MODEL` | `openai/whisper-small.en` | Whisper model for voice input |
+| `CLEARGUARD_ATCO2_DIR` | `data/atco2` | downloaded ATCO2 audio for the real-radio session |
+| `CLEARGUARD_DEMO_NOTE` | (empty) | note shown above the audit log; set by the online demo |
 
 ## Reproduce the results
 
@@ -210,9 +223,18 @@ uv run clearguard train --bert --epochs 2   # optional DistilBERT (needs the ber
 uv run clearguard evaluate   # writes results/RESULTS.md, results/metrics.json, results/test_predictions.csv
 ```
 
-Rules, data and TF-IDF results reproduce exactly. DistilBERT results can differ slightly between
-machines because GPU arithmetic is not bit-identical; the reported run is logged in
-`results/run_log.txt`.
+Rules, data and TF-IDF results reproduce exactly. DistilBERT does not: retraining gives
+different weights on different hardware (CPU, MPS, CUDA), and its validation scores already
+differ between the Mac run (`results/run_log.txt`) and the CPU run in GitHub Actions
+(`results/real_recordings_log.txt`); on test, precision can move by several points. Its
+Table 1 row is therefore computed from the committed predictions
+(`results/test_predictions.csv`), which `scripts/uncertainty.py` re-scores.
+
+```bash
+uv run python scripts/uncertainty.py   # results/uncertainty.json: Wilson 95% intervals for every
+                                       # recall and precision, TF-IDF with the rule override (post-hoc
+                                       # ablation), paired McNemar tests, typed vs spoken voice pairs
+```
 
 The test split is only used by `evaluate`; all choices (TF-IDF regularisation,
 DistilBERT epoch) are made on the validation split during `train`.
@@ -234,8 +256,11 @@ uv run clearguard agreement           # Fleiss' kappa, pairwise Cohen's kappa, m
 ## Tests
 
 `scripts/check_results.py` re-runs the evaluation in a temporary folder and fails if any
-count or score differs from `results/metrics.json` (or the data hashes changed). GitHub
-Actions runs it on every push after training the light models:
+count or score differs from the committed `results/metrics.json` (or the data hashes
+changed); `tests/test_check_results.py` shows it fails when one number changes. GitHub
+Actions runs it on every push after training the light models (rules and TF-IDF; DistilBERT
+is too slow for CI and is checked through its committed predictions), followed by
+`scripts/uncertainty.py --check`:
 
 ```bash
 uv run clearguard train
@@ -266,7 +291,9 @@ src/clearguard/
   models.py        TF-IDF + Logistic Regression; rule-verification (hybrid) step
   bert.py          optional DistilBERT fine-tuning and inference
   service.py       one entry point used by the app and the CLI
-  db.py            SQLite audit trail (checks, reviews)
+  phraseology.py   ICAO vocabulary, airline call signs, labels
+  db.py            SQLite audit trail (checks, current reviews, append-only review history), thread-safe
+  metrics.py       recall, precision, confusion
   api.py           FastAPI service and browser page
   pairing.py       controller/pilot turn pairing for replays
   atco2.py         ATCO2 real-radio download, pairing and Whisper check
@@ -275,6 +302,7 @@ src/clearguard/
   voice_eval.py    spoken test pairs via macOS text-to-speech
   annotation.py    blind labelling workbooks, Fleiss/Cohen kappa
   evaluate.py      final comparison, results files
+  uncertainty.py   Wilson intervals, TF-IDF + override ablation, McNemar, from committed predictions
   cli.py           `clearguard` command
   static/          web page (HTML, CSS, JavaScript)
 data/generated/    frozen train/val/test CSVs + MANIFEST.json (hashes)
@@ -282,7 +310,7 @@ data/samples/      demo pairs, a turn-labelled replay, demo sessions (sessions/)
 annotation/        generated-test check: key, workbooks, agreement; annotation/real/: the same for 30 real exchanges
 api/               Vercel entry point (index.py)
 docs/              REQUIREMENTS.md (user stories), DATA.md (how data is made), ANNOTATION_GUIDE.md
-scripts/           reproduce.sh (full run), voice_check.sh (voice, macOS), real_radio.sh (ATCO2),
+scripts/           reproduce.sh (full run), check_results.py and uncertainty.py (CI checks), voice_check.sh (voice, macOS), real_radio.sh (ATCO2),
                    real_recordings.sh and ci_real_recordings.sh (UWB-ATCC), case_voices.sh (UAE case voices, macOS)
 results/           RESULTS.md and metrics.json (generated test), VOICE.md, REAL.md and uwb_*.csv/json (UWB-ATCC), atco2_* (ATCO2)
 .github/workflows/ tests.yml (every push), real-recordings.yml (UWB-ATCC pipeline)

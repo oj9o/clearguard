@@ -321,3 +321,6 @@ body {
 .feed-body { grid-template-columns: 1fr; }
 #vu { height: 38px; }
 #scope { height: 380px; }
+
+.demo-note{margin:6px 0 10px;padding:8px 12px;border:1px solid rgba(242,169,59,.45);border-radius:8px;
+  color:#f2c27a;background:rgba(242,169,59,.08);font-size:13px;line-height:1.4}

@@ -72,6 +72,8 @@ async function loadStats() {
     `<div class="counter"><b>${h.alerts}</b>ALERTS</div>` +
     `<div class="counter alert"><b>${h.open_alerts}</b>OPEN</div>` +
     `<div class="counter"><b>${h.corrections}</b>CORRECTED</div>`;
+  const note = $("demo-note");
+  if (note && h.demo_note) { note.textContent = h.demo_note; note.hidden = false; }
 }
 
 // ---------------------------------------------------------------- result
