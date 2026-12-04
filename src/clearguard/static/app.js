@@ -81,8 +81,9 @@ function showResult(check) {
   current = check;
   $("empty-result").hidden = true;
   $("result").hidden = false;
-  $("banner").className = `banner ${check.label}`;
-  text($("badge"), LABEL_TEXT[check.label]);
+  const unverified = check.label === "correct" && check.alert;
+  $("banner").className = `banner ${unverified ? "incomplete" : check.label}`;
+  text($("badge"), unverified ? "CANNOT VERIFY" : LABEL_TEXT[check.label]);
   const conf = check.confidence != null ? ` · ${(check.confidence * 100).toFixed(0)}%` : "";
   text($("meta"), `#${check.id} · ${check.model_version}${conf}`);
   text($("reason"), check.reason);
@@ -343,6 +344,7 @@ function logLine(cls, who, sentence) {
 }
 
 function verdictText(check) {
+  if (check.label === "correct" && check.alert) return "? CANNOT VERIFY · listen to this exchange";
   if (check.label === "correct") return "✓ CORRECT READBACK";
   const wrong = check.evidence.filter((e) => e.status === "mismatch");
   const missing = check.evidence.filter((e) => e.status === "missing");
@@ -457,11 +459,12 @@ function scopeAdd(index, pair) {
   scope.active = b; showAircraft(b); return b;
 }
 function scopeUpdate(b, check) {
-  b.label = check.label; b.check = check; b.flash = performance.now();
+  const unverified = check.label === "correct" && check.alert;
+  b.label = unverified ? "incomplete" : check.label; b.check = check; b.flash = performance.now();
   const cs = check.evidence.find((e) => e.slot === "callsign" || e.label === "Call sign");
   if (cs && cs.instruction) b.tag = String(cs.instruction).toUpperCase();
   const bad = check.evidence.find((e) => e.status === "mismatch") || check.evidence.find((e) => e.status === "missing");
-  b.detail = !bad ? "" : bad.status === "mismatch"
+  b.detail = unverified ? "CANNOT VERIFY" : !bad ? "" : bad.status === "mismatch"
     ? `${SHORT[bad.label] || bad.label} ${bad.instruction}≠${bad.readback}` : `${SHORT[bad.label] || bad.label} MISSING`;
   if (scope.active === b) scope.active = null;
   showAircraft(b);
@@ -574,7 +577,8 @@ function showAircraft(b) {
     text(dd, e.status === "match" ? `${e.instruction} ✓` : e.status === "mismatch" ? `${e.instruction} → heard ${e.readback}` : `${e.instruction} → not read back`);
     dd.className = e.status; vals.append(dt, dd);
   }
-  text($("acft-status"), STATUS_TEXT[b.label] || "");
+  const unverified = b.check && b.check.label === "correct" && b.check.alert;
+  text($("acft-status"), unverified ? "? CANNOT VERIFY" : (STATUS_TEXT[b.label] || ""));
 }
 
 async function playSession() {
@@ -630,7 +634,7 @@ async function playSession() {
         body: JSON.stringify({ instruction, readback, method: $("live-method").value }),
       });
       scopeUpdate(blip, check);
-      verdict.className = `verdict ${check.label}`;
+      verdict.className = `verdict ${check.label === "correct" && check.alert ? "incomplete" : check.label}`;
       verdict.innerHTML = "";
       text(verdict, verdictText(check));
       verdict.title = "Click to see the evidence and review";

@@ -204,6 +204,7 @@ shell (`.env.example` lists them; nothing reads a `.env` file):
 | `CLEARGUARD_WHISPER_MODEL` | `openai/whisper-small.en` | Whisper model for voice input |
 | `CLEARGUARD_ATCO2_DIR` | `data/atco2` | downloaded ATCO2 audio for the real-radio session |
 | `CLEARGUARD_DEMO_NOTE` | (empty) | note shown above the audit log; set by the online demo |
+| `CLEARGUARD_HOME` | the repository folder | where `data/`, `models/` and `var/` are looked up |
 
 ## Reproduce the results
 
@@ -229,6 +230,14 @@ differ between the Mac run (`results/run_log.txt`) and the CPU run in GitHub Act
 (`results/real_recordings_log.txt`); on test, precision can move by several points. Its
 Table 1 row is therefore computed from the committed predictions
 (`results/test_predictions.csv`), which `scripts/uncertainty.py` re-scores.
+
+How much it varies is measured by `.github/workflows/seeds.yml`, which trains DistilBERT with
+seeds 7102, 1 and 2 on a CPU runner and scores each with and without the rule override
+(`scripts/seed_run.py`; `uv run clearguard train --bert --seed N` does the same locally). Result
+(`results/distilbert_seeds.json`): test recall is stable (97.0–98.0%), but precision ranges from
+66.0% to 93.7% (mean 83.6%), against 83.2% for the reported Mac run. DistilBERT alone reaches
+94.5–98.0% recall, so the rule override changes little for DistilBERT; for TF-IDF it raises recall
+from 77.0% to 93.5% (`results/uncertainty.json`).
 
 ```bash
 uv run python scripts/uncertainty.py   # results/uncertainty.json: Wilson 95% intervals for every
@@ -272,13 +281,14 @@ uv run python scripts/check_results.py   # "Results reproduce exactly for: val/r
 uv run pytest -q
 ```
 
-86 tests: number normalisation, value extraction, rule decisions, generator
+93 tests: number normalisation, value extraction, rule decisions, generator
 reproducibility and leakage checks (no template, airline or pair shared
 between splits; frozen files match their hashes), metrics and kappa, the API
 contract (validation errors including blank text, 404/409, idempotent review and
 its history, nothing stored on failure), the audit store under 8 concurrent
-threads, the CLI, the results check (it fails when one number changes), the
-intervals and ablation file, annotation workbooks, real-corpus pairing and scoring (UWB-ATCC ids, speaker roles, stratified sampling), voice input (WAV decoding and the transcription endpoint with a stand-in model), and an end-to-end replay (pair → alert →
+threads, the CLI, the evaluation on a small sample, the session library, the
+"cannot verify" state, the results check (it fails when one number changes),
+the intervals and ablation file, annotation workbooks, real-corpus pairing and scoring (UWB-ATCC ids, speaker roles, stratified sampling), voice input (WAV decoding and the transcription endpoint with a stand-in model), and an end-to-end replay (pair → alert →
 correction → audit trail survives a restart). GitHub Actions runs the tests on
 every push (`.github/workflows/tests.yml`).
 
@@ -292,12 +302,14 @@ src/clearguard/
   generator.py     synthetic pairs, split-specific templates and airlines
   models.py        TF-IDF + Logistic Regression; rule-verification (hybrid) step
   bert.py          optional DistilBERT fine-tuning and inference
-  service.py       one entry point used by the app and the CLI
+  service.py       one entry point (Checker.decide) used by the app, the CLI and the evaluation
   phraseology.py   ICAO vocabulary, airline call signs, labels
   db.py            SQLite audit trail (checks, current reviews, append-only review history), thread-safe
   metrics.py       recall, precision, confusion
-  api.py           FastAPI service and browser page
+  api.py           FastAPI app: routers for checks, sessions and system endpoints
+  sessions.py      demo radio sessions and which audio files may be served
   pairing.py       controller/pilot turn pairing for replays
+  corpus.py        helpers shared by the real-radio corpora
   atco2.py         ATCO2 real-radio download, pairing and Whisper check
   uwb.py           UWB-ATCC real-radio download, pairing, evaluation and annotation sample
   voice.py         optional Whisper transcription (WAV in, text out)
@@ -328,7 +340,8 @@ tests/             pytest suite
 | 30 Nov 2026 | macOS 27.2.1, Apple M5 | 3.14.7 | `scripts/voice_check.sh`: 62 tests passed, spoken pair and 40-pair voice evaluation; log in `results/voice_run_log.txt` |
 | 30 Nov 2026 | macOS 27.2.1, Apple M5 | 3.14.7 | `scripts/real_radio.sh`: ATCO2 download and 40-exchange Whisper check; log in `results/real_radio_log.txt` |
 | 1 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU) | 3.12 | `scripts/ci_real_recordings.sh`: DistilBERT trained on CPU, UWB-ATCC download and evaluation, 11 min; log in `results/real_recordings_log.txt` |
-| 4 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU) | 3.12 | `tests.yml`: `uv sync --locked`, 86 tests passed, TF-IDF trained, `check_results.py` (Table 1 rules and TF-IDF rows reproduce exactly) and `uncertainty.py --check` |
+| 4 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU) | 3.12 | `tests.yml`: `uv sync --locked`, 93 tests passed, TF-IDF trained, `check_results.py` (Table 1 rules and TF-IDF rows reproduce exactly) and `uncertainty.py --check` |
+| 4 Dec 2026 | GitHub Actions `ubuntu-latest` (CPU), 3 jobs | 3.12 | `seeds.yml`: DistilBERT trained with seeds 7102, 1 and 2 and scored alone and with the rule override; `results/distilbert_seeds.json` |
 | 1 Dec 2026 | Vercel (serverless Python) | Vercel default | online demo, rules and TF-IDF |
 
 ## References

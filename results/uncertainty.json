@@ -170,6 +170,24 @@
       "tp": 187
     }
   },
+  "test_rules_cannot_verify_post_hoc": {
+    "cannot_verify": 56,
+    "fn": 14,
+    "fp": 77,
+    "n": 400,
+    "precision": 0.7072,
+    "precision_ci": [
+      0.6496,
+      0.7589
+    ],
+    "recall": 0.93,
+    "recall_ci": [
+      0.8859,
+      0.9578
+    ],
+    "tn": 123,
+    "tp": 186
+  },
   "voice_same_pairs": {
     "pairs": 40,
     "spoken": {

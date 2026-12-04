@@ -8,6 +8,7 @@ GPU, 2 epochs over 3,000 pairs take a few minutes; on CPU expect longer.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -126,7 +127,10 @@ def train(train_rows: list[dict], val_rows: list[dict], out_dir: Path, epochs: i
             best_f1 = f1
             model.save_pretrained(out_dir)
             tokenizer.save_pretrained(out_dir)
-    meta = {"version": f"distilbert-e{epochs}-lr{lr:g}-seed{seed}", "base_model": BASE_MODEL,
-            "device": str(device), "history": history}
+    # The version names the actual weights: the same seed gives different weights on CPU, MPS and CUDA.
+    weights = next((out_dir / n for n in ("model.safetensors", "pytorch_model.bin") if (out_dir / n).exists()), None)
+    digest = hashlib.sha256(weights.read_bytes()).hexdigest()[:8] if weights else "unsaved"
+    meta = {"version": f"distilbert-e{epochs}-lr{lr:g}-seed{seed}-{digest}", "base_model": BASE_MODEL,
+            "device": str(device), "seed": seed, "history": history}
     (out_dir / "clearguard_meta.json").write_text(json.dumps(meta, indent=2))
     return meta

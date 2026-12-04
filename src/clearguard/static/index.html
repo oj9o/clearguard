@@ -38,7 +38,7 @@
     <h2>Accents, dialects and radio noise: what ClearGuard handles and why it matters</h2>
     <table>
       <tr><th>Problem</th><th>What ClearGuard does</th><th>Measured result</th></tr>
-      <tr><td>Different ways of saying the same number (ICAO "tree, fife, niner", "two seventy", "270", "flight level" or "FL")</td><td>The normaliser turns every form into the same digits before comparing, so the check does not depend on how the pilot says it</td><td>Tested in the 86 software tests and in the frozen test set, whose wording was never seen in training</td></tr>
+      <tr><td>Different ways of saying the same number (ICAO "tree, fife, niner", "two seventy", "270", "flight level" or "FL")</td><td>The normaliser turns every form into the same digits before comparing, so the check does not depend on how the pilot says it</td><td>Tested in the 93 software tests and in the frozen test set, whose wording was never seen in training</td></tr>
       <tr><td>Hesitations, repeated words and small recognition errors ("uh", "climb climb")</td><td>Fillers are removed; 25% of the generated readbacks contain this noise so the methods learn to ignore it</td><td>Part of the test-set scores (recall up to 96.5%)</td></tr>
       <tr><td>Accented speech and radio noise (non-native English, static, overlapping calls)</td><td>Speech is first turned into text (Whisper); a value the transcription loses becomes a <b>missing value</b>, which raises an alert instead of passing silently</td><td>Clean computer voice: recall stayed 100% but precision fell to 69%. Real accented radio (ATCO2, 40 exchanges): Whisper kept the instruction values in only 40%, and alerts rose from 75% to 97.5%</td></tr>
     </table>

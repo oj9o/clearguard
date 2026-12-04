@@ -34,7 +34,7 @@ def cmd_train(args):
     if args.bert:
         from . import bert
 
-        meta = bert.train(train, val, Path(args.models) / "distilbert", epochs=args.epochs)
+        meta = bert.train(train, val, Path(args.models) / "distilbert", epochs=args.epochs, seed=args.seed)
         print(f"Saved {meta['version']} on {meta['device']}")
 
 
@@ -180,6 +180,7 @@ def main(argv=None):
     t.add_argument("--models", default=str(MODELS))
     t.add_argument("--bert", action="store_true", help="also fine-tune DistilBERT (needs the bert extra)")
     t.add_argument("--epochs", type=int, default=2)
+    t.add_argument("--seed", type=int, default=7102, help="DistilBERT training seed")
     t.set_defaults(func=cmd_train)
 
     e = sub.add_parser("evaluate", help="score all available methods on val and the frozen test set")

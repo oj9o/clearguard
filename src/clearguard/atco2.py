@@ -20,10 +20,10 @@ import csv
 import re
 from pathlib import Path
 
+from .corpus import VALUE_SLOTS, instruction_values, load_pairs, write_csv  # noqa: F401
 from .extract import extract
 
 REPO_ID = "Jzuluaga/atco2_corpus_1h"
-VALUE_SLOTS = ("altitude", "heading", "speed", "frequency", "runway", "squawk")
 _ID_RE = re.compile(r"^(?P<recording>.+)-(?P<seg>[A-Z]+)__(?P<start>\d+)-(?P<end>\d+)$")
 
 
@@ -62,10 +62,6 @@ def fetch(dest: Path) -> Path:
     return dest
 
 
-def instruction_values(text: str) -> dict:
-    values = extract(text).values
-    return {k: v.canonical for k, v in values.items() if k in VALUE_SLOTS}
-
 
 def build_pairs(dest: Path, max_gap: float = 3.0) -> list[dict]:
     dest = Path(dest)
@@ -89,19 +85,9 @@ def build_pairs(dest: Path, max_gap: float = 3.0) -> list[dict]:
             "readback": b["text"],
             "instruction_values": " ".join(f"{k}={v}" for k, v in values.items()),
         })
-    with (dest / "pairs.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(pairs[0].keys()) if pairs else ["pair_id"])
-        w.writeheader()
-        w.writerows(pairs)
+    write_csv(dest / "pairs.csv", pairs)
     return pairs
 
-
-def load_pairs(dest: Path) -> list[dict]:
-    path = Path(dest) / "pairs.csv"
-    if not path.exists():
-        return []
-    with path.open(newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
 
 
 def evaluate(dest: Path, model_dir: Path, results_dir: Path, method: str = "distilbert_rules", limit: int = 0) -> dict:

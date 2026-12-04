@@ -53,3 +53,16 @@ def test_real_uae_cases_from_official_reports():
     dubai_2022 = check_rules("Emirates five two four line up runway 30 right.",
                              "Line up runway 30 right Emirates five two four.")
     assert dubai_2022.label == "correct"  # the readback was right; the clearance was misunderstood
+
+
+def test_unrecognised_value_cannot_be_verified_and_still_alerts():
+    # "set transponder code" is not a phrase the extractor knows, so only the call sign is compared.
+    r = check_rules("Shamrock four, set transponder code four six two one", "Code four six one two, Shamrock four")
+    assert r.label == "correct"            # the label the evaluation scores is unchanged
+    assert r.verified is False and r.alert is True
+    assert r.reason.startswith("Cannot verify")
+
+
+def test_recognised_value_is_verified():
+    r = check_rules("Etihad one zero one, climb flight level two seven zero", "Climb flight level two seven zero, Etihad one zero one")
+    assert r.label == "correct" and r.verified is True and r.alert is False
