@@ -81,6 +81,10 @@ class Checker:
         result.alert = label != "correct"
         result.method = method
         result.confidence = round(probs.get(label, 0.0), 3)
-        if label != rules_label:
+        if result.alert and rules_label == "correct":
+            # A model-only alert: the evidence (from the rules) shows no differing or missing value.
+            result.reason = (f"Flagged by the model ({label}); the rules found no differing or missing value. "
+                             "Listen to the exchange.")
+        elif label != rules_label:
             result.reason = f"Model decision ({label}); the rules alone gave {rules_label}. " + result.reason
         return result, version

@@ -16,6 +16,8 @@ and annotation/real/adjudicated.csv.
   comparisons on the same items.
 * The same 40 voice-test pairs scored on the typed text, to separate the cost of
   transcription from the cost of the comparison itself.
+* Post-hoc: the rules with "cannot verify" counted as an alert (no instruction value other
+  than the call sign was recognised). The labels are unchanged; only alerts are counted.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from math import comb, sqrt
 from pathlib import Path
 
 from .metrics import is_alert, mismatch_scores
+from .rules import check_rules
 
 METHODS = ("rules", "tfidf_lr", "tfidf_rules", "distilbert_rules")
 
@@ -105,6 +108,14 @@ def build(root: Path) -> dict:
     real["tfidf_rules"] = [with_override(exchanges[p]["label_tfidf_lr"], exchanges[p]["label_rules"]) for p in ids]
     out["real_annotated"] = {"pairs": len(ids), "excluded_no_majority": len(_read(
         root / "annotation" / "real" / "adjudicated.csv")) - len(gold), **_block([gold[p] for p in ids], real)}
+
+    gold_t = [r["label"] for r in test]
+    alerts = [r["rules"] != "correct" or not check_rules(r["instruction"], r["readback"]).verified for r in test]
+    as_labels = ["incomplete" if a else "correct" for a in alerts]  # alert / no alert, for scoring
+    out["test_rules_cannot_verify_post_hoc"] = {
+        "cannot_verify": sum(1 for r, a in zip(test, alerts) if a and r["rules"] == "correct"),
+        **scored(gold_t, as_labels),
+    }
 
     voice = _read(root / "results" / "voice_transcripts.csv")
     by_id = {r["pair_id"]: r for r in test}
