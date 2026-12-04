@@ -1,0 +1,24 @@
+name: distilbert-seeds
+# Trains DistilBERT with three seeds on a CPU runner and scores each one alone and with the
+# rule override. It measures run-to-run spread; it does not change results/.
+on:
+  push:
+    branches: [improvements]
+    paths: [".github/workflows/seeds.yml", "scripts/seed_run.py", "src/clearguard/bert.py"]
+  workflow_dispatch:
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [7102, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --extra bert
+      - run: uv run clearguard train --bert --epochs 2 --seed ${{ matrix.seed }}
+      - run: uv run python scripts/seed_run.py
