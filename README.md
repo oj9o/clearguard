@@ -21,12 +21,6 @@ reviewer decision in an audit trail.
 | Rashed Almheiri | Annotator 2 (30 generated pairs, 30 real exchanges) |
 | Abdullah Aldarmaki | Annotator 3 (30 generated pairs, 30 real exchanges) |
 
-**AI assistance.** The code, tests, data generator, evaluation scripts, web page,
-documentation and report draft were written with an AI assistant (Claude, Anthropic),
-directed and reviewed by Mouza Aldarmaki. The annotators' labels are their own; no
-label, result or recording in this repository was produced by the AI in place of a
-person or a measurement.
-
 Agreement: Fleiss' kappa 0.57 on the generated pairs (`annotation/agreement.json`)
 and 0.16 on the real exchanges (`annotation/real/agreement.json`).
 
