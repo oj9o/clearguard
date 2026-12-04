@@ -204,6 +204,7 @@ shell (`.env.example` lists them; nothing reads a `.env` file):
 | `CLEARGUARD_WHISPER_MODEL` | `openai/whisper-small.en` | Whisper model for voice input |
 | `CLEARGUARD_ATCO2_DIR` | `data/atco2` | downloaded ATCO2 audio for the real-radio session |
 | `CLEARGUARD_DEMO_NOTE` | (empty) | note shown above the audit log; set by the online demo |
+| `CLEARGUARD_HOME` | the repository folder | where `data/`, `models/` and `var/` are looked up |
 
 ## Reproduce the results
 
@@ -292,12 +293,14 @@ src/clearguard/
   generator.py     synthetic pairs, split-specific templates and airlines
   models.py        TF-IDF + Logistic Regression; rule-verification (hybrid) step
   bert.py          optional DistilBERT fine-tuning and inference
-  service.py       one entry point used by the app and the CLI
+  service.py       one entry point (Checker.decide) used by the app, the CLI and the evaluation
   phraseology.py   ICAO vocabulary, airline call signs, labels
   db.py            SQLite audit trail (checks, current reviews, append-only review history), thread-safe
   metrics.py       recall, precision, confusion
-  api.py           FastAPI service and browser page
+  api.py           FastAPI app: routers for checks, sessions and system endpoints
+  sessions.py      demo radio sessions and which audio files may be served
   pairing.py       controller/pilot turn pairing for replays
+  corpus.py        helpers shared by the real-radio corpora
   atco2.py         ATCO2 real-radio download, pairing and Whisper check
   uwb.py           UWB-ATCC real-radio download, pairing, evaluation and annotation sample
   voice.py         optional Whisper transcription (WAV in, text out)

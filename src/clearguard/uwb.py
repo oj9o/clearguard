@@ -27,10 +27,10 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from .corpus import VALUE_SLOTS, instruction_values, load_pairs, write_csv  # noqa: F401
 from .extract import extract
 
 REPO_ID = "Jzuluaga/uwb_atcc"
-VALUE_SLOTS = ("altitude", "heading", "speed", "frequency", "runway", "squawk")
 _ID_RE = re.compile(r"^uwb-atcc_(?P<recording>.+)_(?P<start>\d{6})_(?P<end>\d{6})_(?P<role>AT|PI)$")
 
 
@@ -41,9 +41,6 @@ def parse_id(seg_id: str) -> dict | None:
     return {"recording": m["recording"], "start": int(m["start"]) / 100, "end": int(m["end"]) / 100,
             "role": "controller" if m["role"] == "AT" else "pilot"}
 
-
-def instruction_values(text: str) -> dict:
-    return {k: v.canonical for k, v in extract(text).values.items() if k in VALUE_SLOTS}
 
 
 def build_pairs(segments: list[dict], max_gap: float = 6.0) -> list[dict]:
@@ -66,12 +63,6 @@ def build_pairs(segments: list[dict], max_gap: float = 6.0) -> list[dict]:
         })
     return pairs
 
-
-def _write_csv(path: Path, rows: list[dict]) -> None:
-    with path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ["pair_id"])
-        w.writeheader()
-        w.writerows(rows)
 
 
 def fetch(dest: Path, split: str = "test") -> Path:
@@ -97,7 +88,7 @@ def fetch(dest: Path, split: str = "test") -> Path:
                 meta = parse_id(rec["id"])
                 if meta:
                     segments.append({"segment_id": rec["id"], **meta, "text": rec["text"]})
-    _write_csv(dest / "segments.csv", segments)
+    write_csv(dest / "segments.csv", segments)
     pairs = build_pairs(segments)
     needed = {p[k] for p in pairs for k in ("instruction_id", "readback_id")}
     for path in local:
@@ -106,7 +97,7 @@ def fetch(dest: Path, split: str = "test") -> Path:
                 a = rec.get("audio")
                 if rec["id"] in needed and isinstance(a, dict) and a.get("bytes"):
                     (dest / "wav" / f"{rec['id']}.wav").write_bytes(a["bytes"])
-    _write_csv(dest / "pairs.csv", pairs)
+    write_csv(dest / "pairs.csv", pairs)
     (dest / "SOURCE.json").write_text(json.dumps({
         "repo": REPO_ID, "split": split, "files": chosen, "segments": len(segments), "pairs": len(pairs),
         "licence": "CC BY-NC-SA 4.0"}, indent=2) + "\n")
@@ -129,19 +120,12 @@ def make_demo_sample(dest: Path, results_dir: Path, out_dir: Path, n: int = 12) 
     shutil.rmtree(out_dir / "wav", ignore_errors=True)
     (out_dir / "wav").mkdir(parents=True, exist_ok=True)
     keep = ["pair_id", "instruction_id", "readback_id", "instruction", "readback", "instruction_values"]
-    _write_csv(out_dir / "pairs.csv", [{k: r[k] for k in keep} for r in picked])
+    write_csv(out_dir / "pairs.csv", [{k: r[k] for k in keep} for r in picked])
     for r in picked:
         for k in ("instruction_id", "readback_id"):
             shutil.copy(Path(dest) / "wav" / f"{r[k]}.wav", out_dir / "wav" / f"{r[k]}.wav")
     return picked
 
-
-def load_pairs(dest: Path) -> list[dict]:
-    path = Path(dest) / "pairs.csv"
-    if not path.exists():
-        return []
-    with path.open(newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
 
 
 def evaluate(dest: Path, model_dir: Path, results_dir: Path) -> dict:
@@ -160,7 +144,7 @@ def evaluate(dest: Path, model_dir: Path, results_dir: Path) -> dict:
             row[f"label_{m}"] = checker.check(p["instruction"], p["readback"], m)[0].label
         rows.append(row)
     results_dir = Path(results_dir)
-    _write_csv(results_dir / "uwb_exchanges.csv", rows)
+    write_csv(results_dir / "uwb_exchanges.csv", rows)
     report = {"exchanges": len(rows), "source": "UWB-ATCC test split, human transcripts", "alert_share": {},
               "labels": {}}
     for m in methods:

@@ -55,27 +55,40 @@ class Checker:
             },
         }
 
-    def check(self, instruction: str, readback: str, method: str = "rules") -> tuple[CheckResult, str]:
-        """Return the result and the version string of the method that produced it."""
-        result = check_rules(instruction, readback)
-        if method == "rules":
-            return result, RULES_VERSION
+    def _model(self, method: str):
         if method == "tfidf_lr":
             model = self.tfidf()
             if model is None:
                 raise LookupError("The TF-IDF model is not trained yet. Run: clearguard train")
-            probs = model.predict_proba([(instruction, readback)])[0]
-            version = model.version
-            label = max(probs, key=probs.get)
-        elif method == "distilbert_rules":
+            return model
+        if method == "distilbert_rules":
             model = self.distilbert()
             if model is None:
                 raise LookupError("DistilBERT is not installed or trained. See README, section Install (Optional DistilBERT model).")
-            probs = model.predict_proba([(instruction, readback)])[0]
-            version = model.version
-            label = hybrid_label(max(probs, key=probs.get), result)
-        else:
-            raise ValueError(f"Unknown method: {method}")
+            return model
+        raise ValueError(f"Unknown method: {method}")
+
+    def decide(self, pairs: list[tuple[str, str]], method: str = "rules"):
+        """Labels for many pairs with one method: the single code path used by the app and the evaluation.
+
+        Returns (rules results, labels, class probabilities or None, version)."""
+        rules = [check_rules(i, rb) for i, rb in pairs]
+        if method == "rules":
+            return rules, [r.label for r in rules], None, RULES_VERSION
+        model = self._model(method)
+        probs = model.predict_proba(pairs) if pairs else []
+        labels = [max(p, key=p.get) for p in probs]
+        if method == "distilbert_rules":  # rule verification: a rule mismatch overrides the model
+            labels = [hybrid_label(lab, r) for lab, r in zip(labels, rules)]
+        return rules, labels, probs, model.version
+
+    def check(self, instruction: str, readback: str, method: str = "rules") -> tuple[CheckResult, str]:
+        """Return the result and the version string of the method that produced it."""
+        rules, labels, probs, version = self.decide([(instruction, readback)], method)
+        result = rules[0]
+        if method == "rules":
+            return result, version
+        label, probs = labels[0], probs[0]
         rules_label = result.label
         result.label = label
         result.alert = label != "correct"

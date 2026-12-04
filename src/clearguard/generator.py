@@ -379,6 +379,20 @@ def _templates(table: dict, slot: str, split: str, value: dict) -> list[str]:
     return options
 
 
+@dataclass
+class _Readback:
+    """What the pilot's readback will say, before it is worded: values, omissions and the error made."""
+    values: dict
+    flight: str
+    include: list
+    keep_direction: bool = True
+    include_callsign: bool = True
+    error_type: str = "none"
+    target: str = ""
+    ack_only: bool = False
+    hard: bool = False
+
+
 def make_pair(split: str, label: str, idx: int, rng: random.Random) -> Pair:
     scenario = rng.choice(SCENARIOS)
     values = {slot: sample_value(slot, rng) for slot in scenario}
@@ -395,101 +409,19 @@ def make_pair(split: str, label: str, idx: int, rng: random.Random) -> Pair:
     ctrl_style = rng.choice(("icao", "icao", "plain"))
     pilot_style = rng.choice(NUMBER_STYLES)
 
-    # ---- controller instruction
-    phrases = []
-    for slot in scenario:
-        tpl = rng.choice(_templates(CONTROLLER, slot, split, values[slot]))
-        phrases.append(_fill(tpl, slot, values[slot], ctrl_style, ctx))
-    instruction = f"{say_callsign(airline, flight, ctrl_style)}, " + ", ".join(phrases)
-
-    # ---- decide what the readback gets wrong
-    rb_values = {s: dict(v) for s, v in values.items()}
-    rb_flight = flight
-    include = list(scenario)
-    keep_direction = True
-    include_callsign = True
-    error_type, target, ack_only = "none", "", False
-    hard = pilot_style == "grouped"
-
+    instruction = _controller_text(split, scenario, values, airline, flight, ctrl_style, ctx, rng)
+    rb = _Readback(values={s: dict(v) for s, v in values.items()}, flight=flight, include=list(scenario),
+                   hard=pilot_style == "grouped")
     if label == "incorrect_value":
-        target = rng.choice(list(scenario) + ["callsign"])
-        if target == "callsign":
-            kind = rng.choice(["substitution", "transposition"])
-            new = corrupt_digits(flight, rng, kind) if len(flight) > 1 else corrupt_digits(flight, rng, "substitution")
-            rb_flight = new.lstrip("0") or "1"
-            if rb_flight == flight:
-                rb_flight = str(int(flight) + 1)
-            error_type, hard = f"callsign_{kind}", True
-        elif target == "heading" and values["heading"].get("dir") and rng.random() < 0.3:
-            rb_values["heading"]["dir"] = "right" if values["heading"]["dir"] == "left" else "left"
-            error_type = "turn_direction_swapped"
-        elif target == "runway" and values["runway"]["side"] in ("L", "R") and rng.random() < 0.4:
-            rb_values["runway"]["side"] = "R" if values["runway"]["side"] == "L" else "L"
-            error_type = "runway_side_swapped"
-        else:
-            digits = _digit_string(target, values[target])
-            for _ in range(50):
-                kind = rng.choice(["substitution", "substitution", "transposition", "dropped_digit", "repeated_digit"])
-                if target == "frequency" and kind in ("dropped_digit", "repeated_digit"):
-                    kind = "substitution"
-                new_digits = corrupt_digits(digits, rng, kind)
-                candidate = _with_digits(target, values[target], new_digits)
-                if new_digits != digits and _valid(target, candidate) and _canon(target, candidate) != _canon(target, values[target]):
-                    rb_values[target] = candidate
-                    error_type = f"{target}_{kind}"
-                    hard = hard or kind in ("transposition", "dropped_digit", "repeated_digit")
-                    break
-            else:  # could not corrupt this value; fall back to the call sign
-                rb_flight = str(int(flight) % 9 + 1) if len(flight) == 1 else flight[::-1].lstrip("0") or "1"
-                if rb_flight == flight:
-                    rb_flight = str(int(flight) + 1)
-                error_type, target, hard = "callsign_substitution", "callsign", True
+        _make_wrong_value(rb, scenario, values, flight, rng)
     elif label == "incomplete":
-        options = ["ack_only", "omit_callsign"]
-        if len(scenario) > 1:
-            options += ["omit_value", "omit_value"]
-        if "heading" in scenario and values["heading"].get("dir"):
-            options.append("omit_turn_direction")
-        error_type = rng.choice(options)
-        if error_type == "ack_only":
-            ack_only = True
-        elif error_type == "omit_callsign":
-            include_callsign, target = False, "callsign"
-        elif error_type == "omit_value":
-            target = rng.choice(scenario)
-            include.remove(target)
-        elif error_type == "omit_turn_direction":
-            keep_direction, target, hard = False, "direction", True
-
-    # ---- pilot readback
-    if ack_only:
-        body = rng.choice(ACK_ONLY[split])
-    else:
-        rb_phrases = []
-        order = include[:]
-        if rng.random() < 0.3:
-            rng.shuffle(order)
-        for slot in order:
-            v = rb_values[slot]
-            if slot == "heading" and not keep_direction:
-                v = {**v, "dir": None}
-                tpl = rng.choice([t for t in PILOT["heading"][split] if "{dir}" not in t] or ["heading {v}"])
-            else:
-                tpl = rng.choice(_templates(PILOT, slot, split, v))
-            rb_phrases.append(_fill(tpl, slot, v, pilot_style, ctx))
-        body = ", ".join(rb_phrases)
-    callsign_text = say_callsign(airline, rb_flight, pilot_style)
-    if not include_callsign:
-        readback = body
-    elif rng.random() < 0.8:
-        readback = f"{body}, {callsign_text}"
-    else:
-        readback = f"{callsign_text}, {body}"
+        _make_incomplete(rb, scenario, values, rng)
+    readback = _readback_text(split, rb, airline, pilot_style, ctx, rng)
 
     noise = rng.random() < 0.25
     if noise:
         readback = add_asr_noise(readback, rng)
-        hard = True
+        rb.hard = True
 
     return Pair(
         pair_id=f"{split}-{idx:05d}",
@@ -498,12 +430,101 @@ def make_pair(split: str, label: str, idx: int, rng: random.Random) -> Pair:
         instruction=instruction,
         readback=readback,
         label=label,
-        error_type=error_type,
-        target_slot=target,
+        error_type=rb.error_type,
+        target_slot=rb.target,
         number_style=pilot_style,
         asr_noise=noise,
-        hard_case=hard,
+        hard_case=rb.hard,
     )
+
+
+def _controller_text(split, scenario, values, airline, flight, style, ctx, rng) -> str:
+    phrases = []
+    for slot in scenario:
+        tpl = rng.choice(_templates(CONTROLLER, slot, split, values[slot]))
+        phrases.append(_fill(tpl, slot, values[slot], style, ctx))
+    return f"{say_callsign(airline, flight, style)}, " + ", ".join(phrases)
+
+
+def _make_wrong_value(rb: _Readback, scenario, values, flight, rng) -> None:
+    """Change exactly one thing: a digit, the call sign, the turn direction or the runway side."""
+    target = rng.choice(list(scenario) + ["callsign"])
+    rb.target = target
+    if target == "callsign":
+        kind = rng.choice(["substitution", "transposition"])
+        new = corrupt_digits(flight, rng, kind) if len(flight) > 1 else corrupt_digits(flight, rng, "substitution")
+        rb.flight = new.lstrip("0") or "1"
+        if rb.flight == flight:
+            rb.flight = str(int(flight) + 1)
+        rb.error_type, rb.hard = f"callsign_{kind}", True
+    elif target == "heading" and values["heading"].get("dir") and rng.random() < 0.3:
+        rb.values["heading"]["dir"] = "right" if values["heading"]["dir"] == "left" else "left"
+        rb.error_type = "turn_direction_swapped"
+    elif target == "runway" and values["runway"]["side"] in ("L", "R") and rng.random() < 0.4:
+        rb.values["runway"]["side"] = "R" if values["runway"]["side"] == "L" else "L"
+        rb.error_type = "runway_side_swapped"
+    else:
+        digits = _digit_string(target, values[target])
+        for _ in range(50):
+            kind = rng.choice(["substitution", "substitution", "transposition", "dropped_digit", "repeated_digit"])
+            if target == "frequency" and kind in ("dropped_digit", "repeated_digit"):
+                kind = "substitution"
+            new_digits = corrupt_digits(digits, rng, kind)
+            candidate = _with_digits(target, values[target], new_digits)
+            if new_digits != digits and _valid(target, candidate) and _canon(target, candidate) != _canon(target, values[target]):
+                rb.values[target] = candidate
+                rb.error_type = f"{target}_{kind}"
+                rb.hard = rb.hard or kind in ("transposition", "dropped_digit", "repeated_digit")
+                break
+        else:  # could not corrupt this value; fall back to the call sign
+            rb.flight = str(int(flight) % 9 + 1) if len(flight) == 1 else flight[::-1].lstrip("0") or "1"
+            if rb.flight == flight:
+                rb.flight = str(int(flight) + 1)
+            rb.error_type, rb.target, rb.hard = "callsign_substitution", "callsign", True
+
+
+def _make_incomplete(rb: _Readback, scenario, values, rng) -> None:
+    """Leave something out: everything (bare acknowledgement), the call sign, a value or the turn direction."""
+    options = ["ack_only", "omit_callsign"]
+    if len(scenario) > 1:
+        options += ["omit_value", "omit_value"]
+    if "heading" in scenario and values["heading"].get("dir"):
+        options.append("omit_turn_direction")
+    rb.error_type = rng.choice(options)
+    if rb.error_type == "ack_only":
+        rb.ack_only = True
+    elif rb.error_type == "omit_callsign":
+        rb.include_callsign, rb.target = False, "callsign"
+    elif rb.error_type == "omit_value":
+        rb.target = rng.choice(scenario)
+        rb.include.remove(rb.target)
+    elif rb.error_type == "omit_turn_direction":
+        rb.keep_direction, rb.target, rb.hard = False, "direction", True
+
+
+def _readback_text(split, rb: _Readback, airline, style, ctx, rng) -> str:
+    if rb.ack_only:
+        body = rng.choice(ACK_ONLY[split])
+    else:
+        rb_phrases = []
+        order = rb.include[:]
+        if rng.random() < 0.3:
+            rng.shuffle(order)
+        for slot in order:
+            v = rb.values[slot]
+            if slot == "heading" and not rb.keep_direction:
+                v = {**v, "dir": None}
+                tpl = rng.choice([t for t in PILOT["heading"][split] if "{dir}" not in t] or ["heading {v}"])
+            else:
+                tpl = rng.choice(_templates(PILOT, slot, split, v))
+            rb_phrases.append(_fill(tpl, slot, v, style, ctx))
+        body = ", ".join(rb_phrases)
+    callsign_text = say_callsign(airline, rb.flight, style)
+    if not rb.include_callsign:
+        return body
+    if rng.random() < 0.8:
+        return f"{body}, {callsign_text}"
+    return f"{callsign_text}, {body}"
 
 
 def _canon(slot: str, value: dict) -> str:

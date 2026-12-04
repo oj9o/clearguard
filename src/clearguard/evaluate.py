@@ -13,32 +13,24 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import bert
 from .generator import read_csv
 from .metrics import confusion, mismatch_scores
-from .models import TfidfLR, hybrid_label
-from .rules import check_rules
-from .service import METHOD_NAMES, RULES_VERSION
+from .service import METHOD_NAMES, Checker
 
 TARGETS = {"recall": 0.90, "precision": 0.85}
 
 
 def predict_all(rows: list[dict], model_dir: Path) -> dict[str, dict]:
+    """Every available method, through the same Checker the app uses."""
+    checker = Checker(Path(model_dir))
     pairs = [(r["instruction"], r["readback"]) for r in rows]
-    rules = [check_rules(i, rb) for i, rb in pairs]
-    out = {"rules": {"version": RULES_VERSION, "pred": [r.label for r in rules]}}
-
-    tfidf_path = Path(model_dir) / "tfidf_lr.joblib"
-    if tfidf_path.exists():
-        model = TfidfLR.load(tfidf_path)
-        out["tfidf_lr"] = {"version": model.version, "pred": model.predict(pairs)}
-
-    bert_dir = Path(model_dir) / "distilbert"
-    if bert.available(bert_dir):
-        model = bert.DistilBertClassifier(bert_dir)
-        raw = model.predict(pairs)
-        out["distilbert_rules"] = {"version": model.version,
-                                   "pred": [hybrid_label(p, r) for p, r in zip(raw, rules)]}
+    out = {}
+    for method in METHOD_NAMES:
+        try:
+            _, labels, _, version = checker.decide(pairs, method)
+        except LookupError:  # model not trained or not installed on this machine
+            continue
+        out[method] = {"version": version, "pred": labels}
     return out
 
 
