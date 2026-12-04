@@ -231,6 +231,14 @@ differ between the Mac run (`results/run_log.txt`) and the CPU run in GitHub Act
 Table 1 row is therefore computed from the committed predictions
 (`results/test_predictions.csv`), which `scripts/uncertainty.py` re-scores.
 
+How much it varies is measured by `.github/workflows/seeds.yml`, which trains DistilBERT with
+seeds 7102, 1 and 2 on a CPU runner and scores each with and without the rule override
+(`scripts/seed_run.py`; `uv run clearguard train --bert --seed N` does the same locally). Result
+(`results/distilbert_seeds.json`): test recall is stable (97.0–98.0%), but precision ranges from
+66.0% to 93.7% (mean 83.6%), against 83.2% for the reported Mac run. DistilBERT alone reaches
+94.5–98.0% recall, so the rule override changes little for DistilBERT; for TF-IDF it raises recall
+from 77.0% to 93.5% (`results/uncertainty.json`).
+
 ```bash
 uv run python scripts/uncertainty.py   # results/uncertainty.json: Wilson 95% intervals for every
                                        # recall and precision, TF-IDF with the rule override (post-hoc

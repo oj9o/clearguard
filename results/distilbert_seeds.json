@@ -1,0 +1,156 @@
+{
+  "reported_run": {
+    "device": "mps (Apple M5)",
+    "note": "Table 1 row, results/metrics.json",
+    "test": {
+      "precision": 0.832,
+      "recall": 0.965
+    }
+  },
+  "runs": [
+    {
+      "device": "cpu",
+      "seed": 7102,
+      "test": {
+        "distilbert_alone": {
+          "fn": 4,
+          "fp": 100,
+          "n": 400,
+          "precision": 0.6621621621621622,
+          "recall": 0.98,
+          "tn": 100,
+          "tp": 196
+        },
+        "distilbert_rules": {
+          "fn": 4,
+          "fp": 101,
+          "n": 400,
+          "precision": 0.6599326599326599,
+          "recall": 0.98,
+          "tn": 99,
+          "tp": 196
+        }
+      },
+      "val": {
+        "distilbert_alone": {
+          "fn": 0,
+          "fp": 10,
+          "n": 600,
+          "precision": 0.967741935483871,
+          "recall": 1.0,
+          "tn": 290,
+          "tp": 300
+        },
+        "distilbert_rules": {
+          "fn": 0,
+          "fp": 10,
+          "n": 600,
+          "precision": 0.967741935483871,
+          "recall": 1.0,
+          "tn": 290,
+          "tp": 300
+        }
+      },
+      "version": "distilbert-e2-lr5e-05-seed7102-cd68d414"
+    },
+    {
+      "device": "cpu",
+      "seed": 1,
+      "test": {
+        "distilbert_alone": {
+          "fn": 7,
+          "fp": 18,
+          "n": 400,
+          "precision": 0.9146919431279621,
+          "recall": 0.965,
+          "tn": 182,
+          "tp": 193
+        },
+        "distilbert_rules": {
+          "fn": 5,
+          "fp": 19,
+          "n": 400,
+          "precision": 0.9112149532710281,
+          "recall": 0.975,
+          "tn": 181,
+          "tp": 195
+        }
+      },
+      "val": {
+        "distilbert_alone": {
+          "fn": 5,
+          "fp": 4,
+          "n": 600,
+          "precision": 0.9866220735785953,
+          "recall": 0.9833333333333333,
+          "tn": 296,
+          "tp": 295
+        },
+        "distilbert_rules": {
+          "fn": 0,
+          "fp": 4,
+          "n": 600,
+          "precision": 0.9868421052631579,
+          "recall": 1.0,
+          "tn": 296,
+          "tp": 300
+        }
+      },
+      "version": "distilbert-e2-lr5e-05-seed1-09771e51"
+    },
+    {
+      "device": "cpu",
+      "seed": 2,
+      "test": {
+        "distilbert_alone": {
+          "fn": 11,
+          "fp": 12,
+          "n": 400,
+          "precision": 0.9402985074626866,
+          "recall": 0.945,
+          "tn": 188,
+          "tp": 189
+        },
+        "distilbert_rules": {
+          "fn": 6,
+          "fp": 13,
+          "n": 400,
+          "precision": 0.9371980676328503,
+          "recall": 0.97,
+          "tn": 187,
+          "tp": 194
+        }
+      },
+      "val": {
+        "distilbert_alone": {
+          "fn": 16,
+          "fp": 1,
+          "n": 600,
+          "precision": 0.9964912280701754,
+          "recall": 0.9466666666666667,
+          "tn": 299,
+          "tp": 284
+        },
+        "distilbert_rules": {
+          "fn": 0,
+          "fp": 1,
+          "n": 600,
+          "precision": 0.9966777408637874,
+          "recall": 1.0,
+          "tn": 299,
+          "tp": 300
+        }
+      },
+      "version": "distilbert-e2-lr5e-05-seed2-e506c054"
+    }
+  ],
+  "source": "GitHub Actions workflow distilbert-seeds (.github/workflows/seeds.yml), run 47390641098, ubuntu-latest CPU; each job trains DistilBERT for 2 epochs with the given seed and runs scripts/seed_run.py",
+  "test_distilbert_rules_summary": {
+    "precision_max": 0.9371980676328503,
+    "precision_mean": 0.8361,
+    "precision_min": 0.6599326599326599,
+    "recall_max": 0.98,
+    "recall_mean": 0.975,
+    "recall_min": 0.97
+  }
+}
